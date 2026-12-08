@@ -122,42 +122,6 @@ html[data-season="christmas"][data-theme="light"] {
   --snow: rgb(179 19 43 / 0.25);
 }
 
-/* VHS-tape feel: film grain, faint scanlines, warm vignette. */
-@keyframes grain-shift {
-  0%, 100% { transform: translate(0, 0); }
-  20% { transform: translate(-3%, 2%); }
-  40% { transform: translate(2%, -3%); }
-  60% { transform: translate(-2%, -1%); }
-  80% { transform: translate(3%, 3%); }
-}
-
-.retro-grain {
-  position: fixed;
-  inset: -10%;
-  pointer-events: none;
-  z-index: 45;
-  opacity: 0.07;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  animation: grain-shift 0.8s steps(4) infinite;
-}
-
-.retro-scan {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 44;
-  background:
-    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.05) 0 1px, transparent 1px 3px),
-    radial-gradient(ellipse at center, transparent 55%, rgb(60 8 14 / 0.35) 100%);
-}
-
-html[data-theme="light"] .retro-scan {
-  background:
-    repeating-linear-gradient(to bottom, rgb(120 40 30 / 0.035) 0 1px, transparent 1px 3px),
-    radial-gradient(ellipse at center, transparent 60%, rgb(179 19 43 / 0.12) 100%);
-}
-
 button,
 a,
 [role="button"] {
@@ -184,6 +148,10 @@ h1, h2, h3, .hero-name-row, .hero-greeting {
 
 html {
   scroll-behavior: smooth;
+}
+/* Lenis (SmoothScroll.tsx) does the easing itself; a CSS smooth scroll on top would fight it. */
+html.lenis {
+  scroll-behavior: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -222,80 +190,28 @@ body {
   animation: rise 400ms ease both;
 }
 
-/* Hero scenery: day in the light theme, night in the dark theme. */
-.hero-scene {
-  --scene-mountain-far: #9db3c8;
-  --scene-hill-back: #8fb27f;
-  --scene-hill-front: #6f9a5f;
-  --scene-pine: #3f6b43;
-  --scene-house: #f1e4cc;
-  --scene-roof: #b5523b;
-  --scene-window: #5b6b7a;
-  --scene-cloud: #ffffff;
-  --scene-day-op: 1;
-  --scene-night-op: 0;
+/* Hero scenery: a snapshot of the 3D valley until the live canvas has drawn its first frame.
+   Only the snapshot for the current theme is displayed, so only that one image downloads.
+   background-size: cover matches the 3D camera, whose vertical field of view is fixed. */
+.valley-shot {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
 }
-
-html[data-theme="dark"] .hero-scene {
-  --scene-mountain-far: #1c2140;
-  --scene-hill-back: #171a2c;
-  --scene-hill-front: #121422;
-  --scene-pine: #0c0e18;
-  --scene-house: #2a2333;
-  --scene-roof: #3b2430;
-  --scene-window: #ffc865;
-  --scene-cloud: #2b2d4a;
-  --scene-day-op: 0;
-  --scene-night-op: 1;
-}
-
-.hero-scene .scene-day,
-.hero-scene .scene-night {
-  transition: opacity 900ms var(--ease-out, ease);
-}
-.hero-scene .scene-day { opacity: var(--scene-day-op); }
-.hero-scene .scene-night { opacity: var(--scene-night-op); }
-
-.scene-mountain-far { fill: var(--scene-mountain-far); transition: fill 900ms; }
-.scene-hill-back { fill: var(--scene-hill-back); transition: fill 900ms; }
-.scene-hill-front { fill: var(--scene-hill-front); transition: fill 900ms; }
-.scene-pine { fill: var(--scene-pine); transition: fill 900ms; }
-.scene-house { fill: var(--scene-house); transition: fill 900ms; }
-.scene-roof, .scene-chimney { fill: var(--scene-roof); transition: fill 900ms; }
-.scene-window { fill: var(--scene-window); transition: fill 900ms; }
-.scene-clouds { fill: var(--scene-cloud); opacity: 0.85; transition: fill 900ms; }
-
-/* snow on the peaks and roofs only in holiday mode */
-.scene-snowcap, .scene-roof-snow { fill: #f8fbff; opacity: 0; transition: opacity 900ms; }
-html[data-season="christmas"] .scene-snowcap,
-html[data-season="christmas"] .scene-roof-snow { opacity: 0.95; }
-
-/* depth: far layers drift least as the hero scrolls away */
-.scene-far { transform: translateY(calc(var(--hp, 0) * 40px)); }
-.scene-mid { transform: translateY(calc(var(--hp, 0) * 80px)); }
-.scene-near { transform: translateY(calc(var(--hp, 0) * 130px)); }
-
-@keyframes cloud-drift {
-  from { transform: translateX(-200px); }
-  to { transform: translateX(1800px); }
-}
-.scene-cloud { animation: cloud-drift linear infinite; }
-
-@keyframes star-twinkle {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
-}
-.scene-star { animation: star-twinkle 3s ease-in-out infinite; }
-
-@keyframes smoke-rise {
-  from { transform: translate(0, 0) scale(0.6); opacity: 0.55; }
-  to { transform: translate(12px, -46px) scale(1.6); opacity: 0; }
-}
-.scene-smoke {
-  fill: #e9e4dc;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: smoke-rise 3.2s ease-out infinite;
+.valley-day { background-image: url("/hero/valley-day.webp"); }
+.valley-night { background-image: url("/hero/valley-night.webp"); display: none; }
+html[data-season="christmas"] .valley-day { background-image: url("/hero/valley-day-snow.webp"); }
+html[data-season="christmas"] .valley-night { background-image: url("/hero/valley-night-snow.webp"); }
+html[data-theme="dark"] .valley-day { display: none; }
+html[data-theme="dark"] .valley-night { display: block; }
+/* Portrait screens: the 3D scene pulls the sun and moon toward the middle there, so they get their
+   own snapshots, captured at a phone's shape. */
+@media (max-aspect-ratio: 1/1) {
+  .valley-day { background-image: url("/hero/valley-day-tall.webp"); }
+  .valley-night { background-image: url("/hero/valley-night-tall.webp"); }
+  html[data-season="christmas"] .valley-day { background-image: url("/hero/valley-day-snow-tall.webp"); }
+  html[data-season="christmas"] .valley-night { background-image: url("/hero/valley-night-snow-tall.webp"); }
 }
 
 /* Hero layers: the name sits at half the portrait's height, so the head and shoulders cover its lower half.
@@ -389,21 +305,85 @@ html[data-season="christmas"] .hero-name-reflect {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.reveal {
-  opacity: 0;
-  translate: 0 32px;
-  transition: opacity 700ms var(--ease-out), translate 700ms var(--ease-out);
+/* Motion: one calm, cinematic rhythm for the whole page. Long ease-out, small distances, soft focus.
+   Content is only hidden once JavaScript is running (html.js, set in layout.tsx), so a failed script
+   never leaves a section invisible. Reduced motion shows everything at once. */
+:root {
+  --ease-cine: cubic-bezier(0.16, 1, 0.3, 1);
+  --cine-slow: 1300ms;
+  --cine: 1000ms;
+  --cine-step: 90ms;
 }
-.reveal[data-shown] {
+
+/* Section titles: each word rises out of its own mask. */
+.title-word {
+  display: inline-block;
+  overflow: clip;
+  overflow-clip-margin: 0.12em;
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
+  vertical-align: top;
+}
+.title-word > span { display: inline-block; }
+html.js .reveal .title-word > span {
+  translate: 0 108%;
+  transition: translate var(--cine-slow) var(--ease-cine);
+  transition-delay: calc(var(--i, 0) * var(--cine-step));
+}
+html.js .reveal[data-shown] .title-word > span { translate: none; }
+
+/* What follows the title (the intro line, then the body) fades up out of a soft blur, in order. */
+html.js .reveal > :not(h2) > *,
+html.js .reveal-grid > * {
+  opacity: 0;
+  translate: 0 28px;
+  filter: blur(8px);
+  transition:
+    opacity var(--cine) var(--ease-cine),
+    translate var(--cine) var(--ease-cine),
+    filter var(--cine) var(--ease-cine);
+}
+html.js .reveal > :not(h2) > :nth-child(1) { transition-delay: 260ms; }
+html.js .reveal > :not(h2) > :nth-child(2) { transition-delay: 400ms; }
+html.js .reveal > :not(h2) > :nth-child(n + 3) { transition-delay: 520ms; }
+html.js .reveal[data-shown] > :not(h2) > *,
+html.js .reveal[data-shown] .reveal-grid > * {
   opacity: 1;
   translate: none;
+  filter: none;
 }
+/* Cards in a grid arrive one after another once their grid is shown. */
+html.js .reveal-grid { opacity: 1 !important; translate: none !important; filter: none !important; }
+html.js .reveal-grid > :nth-child(1) { transition-delay: 480ms; }
+html.js .reveal-grid > :nth-child(2) { transition-delay: 580ms; }
+html.js .reveal-grid > :nth-child(3) { transition-delay: 680ms; }
+html.js .reveal-grid > :nth-child(4) { transition-delay: 780ms; }
+html.js .reveal-grid > :nth-child(5) { transition-delay: 880ms; }
+html.js .reveal-grid > :nth-child(n + 6) { transition-delay: 960ms; }
+
+/* Titles drift a little slower than the page as it scrolls, where the browser supports scroll timelines. */
+@supports (animation-timeline: view()) {
+  @keyframes title-drift {
+    from { transform: translateY(36px); }
+    to { transform: translateY(-36px); }
+  }
+  .section-title {
+    animation: title-drift linear both;
+    animation-timeline: view();
+    animation-range: entry 0% exit 100%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .reveal {
+  html.js .reveal .title-word > span,
+  html.js .reveal > :not(h2) > *,
+  html.js .reveal-grid > * {
     opacity: 1;
     translate: none;
+    filter: none;
     transition: none;
   }
+  .section-title { animation: none; }
 }
 
 /* Folder to case study: the shared folder and screenshot morph; the rest of the page crossfades. */
@@ -591,4 +571,25 @@ html[data-theme="light"] {
   html {
     @apply font-sans;
   }
+}
+
+/* Hero opening: the valley pushes in from a little darker, then the name, the portrait and the intro
+   arrive in turn. transform/opacity/filter only, so the scroll-driven translate on the same elements
+   (--hp) keeps working underneath. */
+@keyframes hero-push { from { transform: scale(1.08); filter: brightness(0.65); } to { transform: none; filter: none; } }
+@keyframes hero-rise { from { opacity: 0; transform: translateY(28px); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes hero-in-left { from { opacity: 0; transform: translateX(-7vw); filter: blur(14px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes hero-in-right { from { opacity: 0; transform: translateX(7vw); filter: blur(14px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes hero-drop { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+html.js .hero-scene { animation: hero-push 2600ms var(--ease-cine) both; transform-origin: 50% 70%; }
+html.js .hero-greeting { animation: hero-drop 1100ms var(--ease-cine) 350ms backwards; }
+html.js .hero-name-row .hero-half-left { animation: hero-in-left 1600ms var(--ease-cine) 450ms backwards; }
+html.js .hero-name-row .hero-half-right { animation: hero-in-right 1600ms var(--ease-cine) 450ms backwards; }
+html.js .hero-open-name { animation: hero-rise 1400ms var(--ease-cine) 300ms backwards; }
+html.js .hero-portrait { animation: hero-rise 1500ms var(--ease-cine) 650ms backwards; }
+html.js .hero-open-late { animation: hero-rise 1200ms var(--ease-cine) 1100ms backwards; }
+@media (prefers-reduced-motion: reduce) {
+  html.js .hero-scene, html.js .hero-greeting, html.js .hero-name-row .hero-half-left,
+  html.js .hero-name-row .hero-half-right, html.js .hero-open-name, html.js .hero-portrait,
+  html.js .hero-open-late { animation: none; }
 }

@@ -10,6 +10,7 @@ import { useLanguage } from "@/components/providers/LanguageProvider";
 import { SantaHat } from "@/components/seasonal/Garland";
 import { MusicToggle, SeasonToggle } from "@/components/seasonal/SeasonToggles";
 import { Footer } from "@/components/shell/Footer";
+import { SettingsMenu } from "@/components/shell/SettingsMenu";
 
 export function Shell({
   portraitSrc,
@@ -83,13 +84,8 @@ export function Shell({
           </nav>
 
           <div className="flex items-center gap-1.5">
-            <MusicToggle />
-            <div className="hidden items-center gap-1.5 sm:flex">
-              <ThemeToggle compact />
-              <LangToggle />
-            </div>
             <div className="hidden lg:block">
-              <SeasonToggle />
+              <SettingsMenu />
             </div>
 
             <button
@@ -142,13 +138,10 @@ export function Shell({
             </ul>
 
             <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+              <ThemeToggle compact />
+              <LangToggle />
+              <MusicToggle showLabel />
               <SeasonToggle showLabel />
-              <span className="sm:hidden">
-                <ThemeToggle compact />
-              </span>
-              <span className="sm:hidden">
-                <LangToggle />
-              </span>
             </div>
 
             <div className="mt-4 border-t border-line pt-4">

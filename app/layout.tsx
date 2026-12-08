@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { SeasonalProvider } from "@/components/providers/SeasonalProvider";
 import { Shell } from "@/components/shell/Shell";
 import { SeasonalLayer } from "@/components/seasonal/SeasonalLayer";
+import { SmoothScroll } from "@/components/ui/SmoothScroll";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 
@@ -39,6 +40,7 @@ export const metadata: Metadata = {
 
 const themeScript = `
 (function() {
+  document.documentElement.classList.add('js');
   try {
     var stored = localStorage.getItem('kiya.dev:theme');
     var theme = stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
@@ -86,6 +88,7 @@ export default function RootLayout({
                 {children}
               </Shell>
               <SeasonalLayer />
+              <SmoothScroll />
             </SeasonalProvider>
           </LanguageProvider>
         </ThemeProvider>

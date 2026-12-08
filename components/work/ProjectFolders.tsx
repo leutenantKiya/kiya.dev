@@ -163,8 +163,8 @@ export function ProjectFolders() {
 
   return (
     <div className="mt-4">
-      <p className="max-w-[60ch] text-base text-text-2">{t("sectionWork")}</p>
-      <div className="mt-8 grid gap-x-6 gap-y-10 md:grid-cols-2">
+      <p className="max-w-[52ch] text-lg text-text-2 [text-wrap:pretty]">{t("sectionWork")}</p>
+      <div className="reveal-grid mt-8 grid gap-x-6 gap-y-10 md:grid-cols-2">
         {projects.map((p) => (
           <Folder key={p.slug} project={p} />
         ))}
