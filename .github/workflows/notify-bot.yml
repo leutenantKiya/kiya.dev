@@ -1,0 +1,81 @@
+# Tells Kiya's portfolio bot (an OpenBot webhook routine) how Vercel deploys went, so it can report
+# on Telegram. Sends: every production result, every failed preview, and the preview link of the
+# bot's own pull requests. Does nothing until the OPENBOT_WEBHOOK_URL and OPENBOT_WEBHOOK_SECRET
+# repository secrets exist. See docs/bot/PORTFOLIO_BOT.md.
+name: Notify bot
+
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  notify:
+    if: contains(fromJSON('["success", "failure", "error"]'), github.event.deployment_status.state)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Send the deploy result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.deployment.sha }}
+          ENVIRONMENT: ${{ github.event.deployment.environment }}
+          STATE: ${{ github.event.deployment_status.state }}
+          DEPLOY_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+          DESCRIPTION: ${{ github.event.deployment_status.description }}
+          OPENBOT_WEBHOOK_URL: ${{ secrets.OPENBOT_WEBHOOK_URL }}
+          OPENBOT_WEBHOOK_SECRET: ${{ secrets.OPENBOT_WEBHOOK_SECRET }}
+        run: |
+          if [ -z "$OPENBOT_WEBHOOK_URL" ] || [ -z "$OPENBOT_WEBHOOK_SECRET" ]; then
+            echo "Bot webhook secrets are not set; skipping."
+            exit 0
+          fi
+          PR_JSON="$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | {number, title, url: .html_url, branch: .head.ref}][0] // null' 2>/dev/null)" || PR_JSON=null
+          export PR_JSON
+          node <<'EOF'
+          const { createHmac } = require("node:crypto");
+          const e = process.env;
+          let pr = null;
+          try {
+            const parsed = JSON.parse(e.PR_JSON || "null");
+            if (parsed && Number.isInteger(parsed.number)) pr = parsed;
+          } catch {}
+          const production = /^production$/i.test(e.ENVIRONMENT);
+          const ok = e.STATE === "success";
+          const botPr = Boolean(pr && pr.branch && pr.branch.startsWith("bot/"));
+          if (!production && ok && !botPr) {
+            console.log("Successful preview of a non-bot change; nothing to report.");
+            process.exit(0);
+          }
+          const body = JSON.stringify({
+            type: "portfolio.deploy",
+            occurredAt: new Date().toISOString(),
+            data: {
+              environment: production ? "production" : "preview",
+              state: e.STATE,
+              url: e.DEPLOY_URL || null,
+              description: e.DESCRIPTION || null,
+              sha: e.SHA,
+              pr: pr ? { ...pr, bot: botPr } : null,
+            },
+          });
+          const deliveryId = `deploy-${e.SHA.slice(0, 12)}-${e.STATE}-${production ? "prod" : "preview"}`;
+          const timestamp = String(Math.floor(Date.now() / 1000));
+          const signature = createHmac("sha256", e.OPENBOT_WEBHOOK_SECRET).update(`${timestamp}.${deliveryId}.${body}`).digest("hex");
+          fetch(e.OPENBOT_WEBHOOK_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-OpenBot-Timestamp": timestamp,
+              "X-OpenBot-Delivery-Id": deliveryId,
+              "X-OpenBot-Signature": `sha256=${signature}`,
+            },
+            body,
+          }).then((res) => {
+            console.log(`OpenBot answered ${res.status}`);
+            if (![200, 202].includes(res.status)) process.exit(1);
+          });
+          EOF

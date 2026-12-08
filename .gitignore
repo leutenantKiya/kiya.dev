@@ -19,3 +19,6 @@ next-env.d.ts
 
 .taste-skill/
 .img2threejs/
+
+# portfolio bot state (scripts/bot/github-sync.mjs)
+.bot-state/

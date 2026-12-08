@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "bot:sync": "node scripts/bot/github-sync.mjs",
+    "bot:check": "node scripts/bot/check-content.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
