@@ -42,39 +42,44 @@
   {
     "slug": "lazy-builder",
     "title": "Lazy Builder",
-    "tagline": "Figma-like canvas + Notion-like docs → real React code",
-    "tagline_id": "Kanvas seperti Figma + Dokumen seperti Notion → Kode React nyata",
-    "summary": "Design tools and code live in separate worlds, and translating between them loses information. Lazy Builder links an infinite canvas to a rich-text editor and exports a runnable React + Vite project.",
-    "summary_id": "Alat desain dan kode berada di dunia yang terpisah. Lazy Builder menghubungkan kanvas tak terbatas dengan editor dokumen rich-text dan mengekspor proyek React + Vite yang siap dijalankan.",
+    "tagline": "A Figma-like canvas and Notion-like docs that export real React code",
+    "tagline_id": "Kanvas seperti Figma dan dokumen seperti Notion yang diekspor jadi kode React sungguhan",
+    "summary": "Design tools and code live in separate worlds, and every handoff loses context. Lazy Builder puts an infinite canvas and a rich-text editor in one shared workspace, links them both ways, and exports a runnable React + Vite project. Teams edit together live, with owner, editor and viewer roles.",
+    "summary_id": "Alat desain dan kode hidup di dunia terpisah, dan setiap serah terima kehilangan konteks. Lazy Builder menaruh kanvas tak terbatas dan editor teks dalam satu workspace bersama, menghubungkan keduanya dua arah, dan mengekspor proyek React + Vite yang siap dijalankan. Tim bisa mengedit bersama secara langsung, dengan peran owner, editor, dan viewer.",
     "year": "2026",
-    "status": "Working prototype",
+    "status": "Working prototype · multiplayer",
     "stack": [
       "React 19",
       "TypeScript",
-      "Yjs CRDT",
-      "TipTap",
-      "WebSockets"
+      "Yjs + Hocuspocus",
+      "Bun + Hono",
+      "PostgreSQL"
     ],
     "repo": "https://github.com/leutenantKiya/lazy_builder",
     "demo": null,
     "role": "Solo project",
-    "preview": "/lazybuilder.png",
+    "preview": "/lazybuilder-canvas.webp",
     "files": [
       {
         "name": "Canvas.tsx",
         "kind": "React",
-        "size": "41 KB"
+        "size": "57 KB"
       },
       {
-        "name": "DOCS.md",
-        "kind": "Docs",
-        "size": "17 KB"
+        "name": "generate.ts",
+        "kind": "React + Vite export",
+        "size": "12 KB"
       },
       {
-        "name": "SlashCommand.ts",
-        "kind": "TipTap",
-        "size": "2 KB"
+        "name": "collab/server.ts",
+        "kind": "Hocuspocus",
+        "size": "4 KB"
       }
+    ],
+    "previews": [
+      "/lazybuilder-canvas.webp",
+      "/lazybuilder-doc.webp",
+      "/lazybuilder-login.webp"
     ]
   },
   {

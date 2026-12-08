@@ -2,30 +2,29 @@ import { CaseStudy, En, Id } from "@/components/work/CaseStudy";
 import { Room } from "@/components/work/Room";
 
 export const metadata = {
-  title: "Lazy Builder — Visual builder that exports real React | Kiya",
+  title: "Lazy Builder, a visual builder that exports real React | Kiya",
   description:
-    "Case study: a Figma-like canvas linked to a Notion-like editor, with real-time CRDT collaboration, exporting runnable React + Vite projects.",
+    "Case study: a Figma-like canvas linked to a Notion-like editor in shared, live workspaces, exporting runnable React + Vite projects.",
 };
 
 <CaseStudy slug="lazy-builder">
 
 <En>
-**In ten seconds:** design tools and code live in separate worlds, and translating
-between them loses information. Lazy Builder is a Figma-style infinite canvas glued to
-a Notion-style rich-text editor — cross-linked both ways — that exports a clean,
-runnable React + Vite project. React 19, TypeScript, Yjs CRDT sync over WebSockets.
+**In ten seconds:** design tools and code live in separate worlds, and every handoff loses
+context. Lazy Builder is one workspace with two linked surfaces: a Figma-style infinite canvas
+and a Notion-style editor. A team edits both live, and the canvas exports as a runnable React +
+Vite project. Solo build, now on Bun, Hono, Postgres and Hocuspocus.
 
 <Room title="Problem">
 
 
-Three separate frictions, one root cause:
+Three frictions with one root cause:
 
-1. **Figma → code is lossy.** Designers hand off mockups; developers re-interpret them;
-   context dies in the gap.
-2. **Low-code builders are closed ecosystems.** They generate proprietary output you
-   can't maintain outside the tool.
-3. **Docs live somewhere else.** The *why* behind a component sits in Notion or
-   Confluence, disconnected from the thing it describes.
+1. **Figma to code is lossy.** Designers hand off mockups, developers re-interpret them, and
+   the reasons get lost on the way.
+2. **Low-code builders are closed.** They produce code you can't maintain outside the tool.
+3. **Docs live somewhere else.** Why a component exists sits in Notion or a chat thread, far
+   from the component itself.
 
 
 </Room>
@@ -33,17 +32,17 @@ Three separate frictions, one root cause:
 <Room title="Solution">
 
 
-Two linked surfaces in one workspace:
+One workspace, two surfaces, linked both ways:
 
-- **Canvas (Figma-like):** an infinite canvas with pan and zoom, ten UI primitives
-  (Frame, Card, Box, Text, Button, and friends), drag, resize, snap, grouping, and
-  layers.
-- **Editor (Notion-like):** a TipTap rich-text editor with slash commands, code
-  blocks — and **reference pills** that link straight to canvas nodes. Click a pill,
-  jump to the component. Canvas nodes can carry inline docs visible in the sidebar.
-
-When you're done: **export** → `src/components/*.tsx`, `App.tsx`, `vite.config.ts`,
-`package.json`. A real project you own, not an embed.
+- **Canvas.** Infinite canvas with pan and zoom, ten UI primitives (Frame, Card, Text, Button,
+  Input and more), snap guides, multi-select, resize handles, grouping and a layer tree. A page
+  frame marks what the exported page is.
+- **Doc.** A TipTap editor with slash commands and code blocks. Reference pills link to canvas
+  elements: click one and the canvas selects it. Each canvas element can carry its own notes.
+- **Together, live.** Sign in with email or Google, invite teammates with a join code, and give
+  each one a role: owner, editor, or viewer (read-only).
+- **Export.** Download a zip that runs with `npm install && npm run dev`. Each canvas group
+  becomes its own component, and each element's notes stay with it as code comments.
 
 
 </Room>
@@ -52,32 +51,35 @@ When you're done: **export** → `src/components/*.tsx`, `App.tsx`, `vite.config
 
 
 ```text
-client (React 19 + Vite)
-├─ editor    TipTap + Yjs binding — collaborative rich text, slash commands
-├─ canvas    CanvasNode types as an IR → rendered, manipulated, then compiled
-└─ workspace shell: sidebar, surface tabs, cross-surface navigation
-
-server (Node + tsx)
-└─ y-websocket relay — minimal WebSocket server syncing Yjs documents
+browser   Doc (TipTap + Yjs)  <-- reference pills -->  Canvas (React DOM + Yjs)
+              |                                             |
+              +------ Hocuspocus provider (cookie) ---------+     REST (TanStack Query)
+                              | ws /collab                          | http /api
+server    Hocuspocus on Bun.serve                      Hono API on Bun
+          - checks the session and membership          - auth, workspaces, members
+          - viewers are read-only                      - export to a zip
+          - saves documents, debounced
+                              +--------- Postgres ------------------+
+                 users · workspaces · members · documents (Yjs state)
 ```
-
-Both surfaces share one collaboration layer: Yjs CRDTs synced through a deliberately
-thin WebSocket relay. The canvas node model doubles as an intermediate representation —
-the same data that renders the canvas compiles to React source at export time.
 
 
 </Room>
 
-<Room title="Decisions & tradeoffs">
+<Room title="Decisions and tradeoffs">
 
 
-- **CRDTs over server state.** Yjs makes multi-user editing conflict-free without the
-  server understanding the document at all — the relay just moves bytes, which keeps
-  the backend nearly stateless.
-- **An IR, not screenshots.** Exporting real code requires the canvas to *be* a
-  component tree from the start, not a drawing that gets reverse-engineered later.
-- **Docs as a first-class surface.** The editor isn't a side panel; it's half the
-  product, because the missing context between design and code is the actual problem.
+- **From a thin relay to Hocuspocus.** The first version synced Yjs through a relay that only
+  moved bytes. Teams needed more: a check on who may open each workspace, read-only viewers, and
+  documents that survive a restart. Hocuspocus checks access when a client connects, keeps
+  viewers read-only and stores every document in Postgres.
+- **DOM nodes, not a `<canvas>`.** Canvas elements are real DOM elements, so the same tree that
+  renders the canvas compiles to React source at export time. Nothing has to be reverse
+  engineered from pixels.
+- **Docs as half the product.** The editor is not a side panel, because the missing context
+  between design and code is the actual problem.
+- **One runtime.** Bun runs the server, the tests and password hashing, so development and
+  production behave the same.
 
 
 </Room>
@@ -85,24 +87,31 @@ the same data that renders the canvas compiles to React source at export time.
 <Room title="Status">
 
 
-Working prototype, solo project. Canvas, editor, cross-linking, collaboration, and
-export all function; file-by-file documentation lives in the repo's `DOCS.md`.
+Working prototype, solo project. Canvas, Doc, live collaboration with roles, Google sign-in
+and React + Vite export all run, and every pull request is typechecked, tested and built in
+CI. Next.js, Vue and other export targets are planned.
 
 </Room>
 
 </En>
 
 <Id>
-**Dalam sepuluh detik:** alat desain dan kode berada di dunia terpisah, dan penerjemahan di antaranya sering kehilangan informasi.
-Lazy Builder adalah kanvas tak terbatas bergaya Figma yang terhubung dengan editor teks bergaya Notion — terhubung dua arah — yang mengekspor proyek React + Vite yang bersih dan siap dijalankan. React 19, TypeScript, sinkronisasi Yjs CRDT melalui WebSockets.
+**Dalam sepuluh detik:** alat desain dan kode hidup di dunia terpisah, dan setiap serah terima
+kehilangan konteks. Lazy Builder adalah satu workspace dengan dua area yang saling terhubung:
+kanvas tak terbatas bergaya Figma dan editor bergaya Notion. Tim bisa mengedit keduanya secara
+langsung, dan kanvasnya bisa diekspor jadi proyek React + Vite yang siap dijalankan. Proyek
+solo, sekarang berjalan di Bun, Hono, Postgres, dan Hocuspocus.
 
 <Room title="Masalah">
 
 
-Tiga kendala utama:
-1. **Figma → Kode tidak presisi.** Desainer memberikan maket; pengembang menafsirkan ulang; konteks hilang di tengah jalan.
-2. **Builder Low-code tertutup.** Menghasilkan output proprietary yang sulit dikembangkan di luar alat tersebut.
-3. **Dokumentasi terpisah.** Alasan di balik suatu komponen tersimpan di platform terpisah.
+Tiga kendala dengan satu akar masalah:
+
+1. **Dari Figma ke kode selalu ada yang hilang.** Desainer menyerahkan maket, developer
+   menafsirkannya ulang, dan alasannya hilang di tengah jalan.
+2. **Builder low-code tertutup.** Kode yang dihasilkan sulit dirawat di luar alatnya.
+3. **Dokumentasi ada di tempat lain.** Alasan sebuah komponen dibuat tersimpan di Notion atau
+   di obrolan, jauh dari komponennya.
 
 
 </Room>
@@ -110,11 +119,18 @@ Tiga kendala utama:
 <Room title="Solusi">
 
 
-Dua area kerja terhubung dalam satu tampilan:
-- **Kanvas (bergaya Figma):** kanvas tak terbatas dengan fitur pan, zoom, drag, resize, grouping, dan layer.
-- **Editor (bergaya Notion):** editor teks TipTap dengan slash commands, blok kode, dan **pill referensi** yang langsung menuju elemen kanvas.
+Satu workspace, dua area, terhubung dua arah:
 
-Setelah selesai: **ekspor** → `src/components/*.tsx`, `App.tsx`, `vite.config.ts`, `package.json`. Proyek nyata yang sepenuhnya Anda miliki.
+- **Canvas.** Kanvas tak terbatas dengan pan dan zoom, sepuluh elemen UI (Frame, Card, Text,
+  Button, Input, dan lainnya), garis bantu snap, pilih banyak elemen, handle ubah ukuran,
+  grouping, dan pohon layer. Sebuah page frame menandai halaman yang akan diekspor.
+- **Doc.** Editor TipTap dengan slash command dan blok kode. Pill referensi menaut ke elemen
+  kanvas: klik salah satunya dan kanvas langsung memilih elemen itu. Tiap elemen kanvas bisa
+  punya catatannya sendiri.
+- **Bersama, secara langsung.** Masuk dengan email atau Google, undang rekan dengan kode
+  bergabung, dan beri tiap orang peran: owner, editor, atau viewer (hanya baca).
+- **Ekspor.** Unduh zip yang langsung jalan dengan `npm install && npm run dev`. Tiap grup di
+  kanvas jadi komponennya sendiri, dan catatan tiap elemen ikut sebagai komentar kode.
 
 
 </Room>
@@ -123,13 +139,16 @@ Setelah selesai: **ekspor** → `src/components/*.tsx`, `App.tsx`, `vite.config.
 
 
 ```text
-klien (React 19 + Vite)
-├─ editor    TipTap + Yjs — teks kaya kolaboratif & slash commands
-├─ canvas    CanvasNode sebagai IR → dirender, dimanipulasi, lalu dikompilasi
-└─ shell workspace: navigasi antar tampilan
-
-server (Node + tsx)
-└─ y-websocket relay — server WebSocket minimal untuk sinkronisasi dokumen Yjs
+browser   Doc (TipTap + Yjs)  <-- pill referensi -->  Canvas (React DOM + Yjs)
+              |                                            |
+              +------ Hocuspocus provider (cookie) --------+     REST (TanStack Query)
+                              | ws /collab                         | http /api
+server    Hocuspocus di Bun.serve                     Hono API di Bun
+          - memeriksa sesi dan keanggotaan            - auth, workspace, anggota
+          - viewer hanya bisa membaca                 - ekspor ke zip
+          - menyimpan dokumen secara berkala
+                              +--------- Postgres -----------------+
+                 users · workspaces · members · documents (state Yjs)
 ```
 
 
@@ -138,8 +157,18 @@ server (Node + tsx)
 <Room title="Keputusan & Kompromi">
 
 
-- **CRDT dibanding state server.** Yjs membuat pengeditan multi-pengguna bebas konflik tanpa beban server.
-- **IR nyata, bukan sekadar gambar.** Mengimpor kode nyata membutuhkan kanvas yang memang berstruktur pohon komponen sejak awal.
+- **Dari relay tipis ke Hocuspocus.** Versi pertama menyinkronkan Yjs lewat relay yang hanya
+  meneruskan data. Tim butuh lebih dari itu: pemeriksaan siapa yang boleh membuka tiap
+  workspace, viewer yang hanya bisa membaca, dan dokumen yang tetap ada setelah server
+  restart. Hocuspocus memeriksa akses saat klien tersambung, menjaga viewer tetap hanya baca,
+  dan menyimpan setiap dokumen di Postgres.
+- **Elemen DOM, bukan `<canvas>`.** Elemen kanvas adalah elemen DOM sungguhan, jadi pohon yang
+  sama yang merender kanvas bisa dikompilasi jadi kode React saat ekspor. Tidak ada yang perlu
+  ditebak ulang dari piksel.
+- **Dokumentasi sebagai separuh produk.** Editornya bukan panel tambahan, karena konteks yang
+  hilang antara desain dan kode adalah masalah utamanya.
+- **Satu runtime.** Bun menjalankan server, tes, dan hashing password, jadi perilaku saat
+  development dan production sama.
 
 
 </Room>
@@ -147,7 +176,9 @@ server (Node + tsx)
 <Room title="Status">
 
 
-Prototip berfungsi penuh, proyek solo. Kanvas, editor, tautan silang, kolaborasi, dan ekspor berfungsi penuh.
+Prototipe yang berjalan, proyek solo. Canvas, Doc, kolaborasi langsung dengan peran, masuk
+dengan Google, dan ekspor React + Vite semuanya berjalan, dan setiap pull request dicek tipe,
+dites, dan di-build di CI. Target ekspor Next.js, Vue, dan lainnya sedang direncanakan.
 
 </Room>
 
