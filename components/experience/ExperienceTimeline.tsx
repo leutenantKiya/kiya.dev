@@ -103,7 +103,7 @@ export function ExperienceTimeline() {
 
   return (
     <div className="mt-4">
-      <p className="mb-8 max-w-[60ch] text-base text-text-2">{t("sectionExperience")}</p>
+      <p className="mb-10 max-w-[52ch] text-lg text-text-2 [text-wrap:pretty]">{t("sectionExperience")}</p>
 
       {/* time runs left to right, one row per lane; bars stretch across the years they cover */}
       <div>

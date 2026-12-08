@@ -738,7 +738,7 @@ export default function FeedbackJar() {
       {/* Physics Canvas Area */}
       <div
         ref={containerRef}
-        className="relative h-[480px] w-full overflow-hidden rounded-lg border border-line bg-bg"
+        className={`relative w-full overflow-hidden rounded-lg border border-line bg-bg transition-[height] duration-500 ${cards.length === 0 ? "h-36" : "h-[480px]"}`}
       >
         <canvas ref={canvasRef} className="block h-full w-full cursor-grab active:cursor-grabbing" />
 

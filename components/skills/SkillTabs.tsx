@@ -30,7 +30,7 @@ export function SkillTabs() {
 
   return (
     <div className="mt-4">
-      <p className="max-w-[60ch] text-base text-text-2">{t("sectionSkills")}</p>
+      <p className="max-w-[52ch] text-lg text-text-2 [text-wrap:pretty]">{t("sectionSkills")}</p>
 
       <div className="mt-8 grid gap-6 md:grid-cols-[15rem_1fr]">
         <div role="tablist" aria-orientation="vertical" aria-label={t("sectionSkills")} onKeyDown={onKey} className="flex flex-wrap gap-2 md:flex-col">

@@ -1,0 +1,9 @@
+{
+  "note": "Public repos the bot never proposes for the site: the site itself, the profile repo, and class exams. Add a name here to stop a proposal for good.",
+  "repos": [
+    "kiya.dev",
+    "leutenantKiya",
+    "UTS_PWL",
+    "UTS_anton"
+  ]
+}

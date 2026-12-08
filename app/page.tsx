@@ -27,7 +27,7 @@ export default function Home() {
       <Hero portraitSrc={portraitSrc} />
       <RoomDive />
 
-      <div className="mx-auto max-w-[1040px] px-5 py-12 lg:px-12">
+      <div className="mx-auto max-w-[1200px] px-5 pb-16 sm:px-8 lg:px-12">
         {sections.map((section) => {
           const Body = SECTION[section.id as keyof typeof SECTION];
           if (!Body) return null;
@@ -35,7 +35,7 @@ export default function Home() {
             <RevealSection
               key={section.id}
               id={section.id}
-              className="scroll-mt-24 border-b border-line py-16 first:pt-8 last:border-b-0 lg:py-24"
+              className="scroll-mt-24 py-20 first:pt-12 lg:py-32"
             >
               <SectionTitle sectionId={section.id} />
               <Body />

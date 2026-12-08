@@ -600,6 +600,36 @@ function Scene({ reduced }: { reduced: boolean }) {
   );
 }
 
+/**
+ * Says the valley is ready only once its shaders are compiled and a frame has been drawn, so the
+ * snapshot underneath is never swapped for a blank canvas. compileAsync uses the browser's parallel
+ * shader compile where it exists, so the page does not freeze while it happens.
+ */
+function Ready({ onReady }: { onReady?: () => void }) {
+  const { gl, scene, camera, invalidate } = useThree();
+  const done = useRef(onReady);
+  done.current = onReady;
+  useEffect(() => {
+    let cancelled = false;
+    let frame = 0;
+    gl.compileAsync(scene, camera)
+      .catch(() => {})
+      .then(() => {
+        if (cancelled) return;
+        invalidate();
+        // Two frames: one to draw the scene, one to be sure it reached the screen.
+        frame = requestAnimationFrame(() => {
+          frame = requestAnimationFrame(() => !cancelled && done.current?.());
+        });
+      });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+    };
+  }, [gl, scene, camera, invalidate]);
+  return null;
+}
+
 export default function SkyScene({ onReady }: { onReady?: () => void }) {
   const { reducedMotion } = useSeasonal();
   const wrapper = useRef<HTMLDivElement>(null);
@@ -613,9 +643,9 @@ export default function SkyScene({ onReady }: { onReady?: () => void }) {
         flat
         camera={{ position: [0, 6, 30], fov: 40, near: 0.5, far: 1000 }}
         gl={{ antialias: true, powerPreference: "low-power" }}
-        onCreated={() => onReady?.()}
       >
         <Scene reduced={reducedMotion} />
+        <Ready onReady={onReady} />
       </Canvas>
     </div>
   );

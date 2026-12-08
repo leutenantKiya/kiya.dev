@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getProfile, profile } from "@/lib/profile";
 import { useTranslation } from "@/hooks/useTranslation";
-import { animate } from "animejs";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Garland } from "@/components/seasonal/Garland";
 import { HeroScene } from "./HeroScene";
@@ -13,26 +12,17 @@ function HeroIntro({ align = "center" }: { align?: "center" | "left" }) {
   const center = align === "center";
   return (
     <>
-      <p className={`text-base leading-relaxed text-text [text-wrap:pretty] ${center ? "text-center" : ""}`}>{t("heroIntro")}</p>
-      <p className={`mt-3 text-sm leading-relaxed text-text-2 [text-wrap:pretty] ${center ? "text-center" : ""}`}>{t("heroProof")}</p>
-      <div className={`mt-5 ${center ? "grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-center" : "flex flex-wrap items-center gap-2"}`}>
+      <p className={`text-base leading-relaxed text-text [text-wrap:pretty] lg:text-lg ${center ? "text-center" : ""}`}>{t("heroIntro")}</p>
+      <div className={`mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 ${center ? "justify-center" : ""}`}>
         <a
           href="#work"
-          className="col-span-2 inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-bg transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-6 text-sm font-semibold text-bg transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-          {t("ctaProjects")}
-        </a>
-        <a
-          href="#experience"
-          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line px-4 text-sm text-text transition-colors duration-200 hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          {t("ctaExperience")}
+          {t("ctaProjects")} →
         </a>
         <a
           href={`mailto:${profile.email}`}
-          className={`inline-flex min-h-11 items-center justify-center text-sm transition-colors duration-200 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent ${
-            center ? "rounded-lg border border-line px-4 text-text sm:border-0 sm:px-3 sm:text-text-2 sm:underline-offset-4 sm:hover:underline" : "px-3 text-text-2 underline-offset-4 hover:underline"
-          }`}
+          className="inline-flex min-h-11 items-center text-sm font-medium text-text underline-offset-4 transition-colors duration-200 hover:text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
         >
           {t("ctaEmail")}
         </a>
@@ -74,26 +64,7 @@ export function Hero({ portraitSrc }: { portraitSrc: string | null }) {
     };
   }, []);
 
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if (nameRef.current) {
-      animate(nameRef.current, {
-        y: [120, 0],
-        opacity: [0, 1],
-        duration: 1100,
-        ease: "outQuint",
-      });
-    }
-    if (imageRef.current) {
-      animate(imageRef.current, {
-        y: [200, 0],
-        opacity: [0, 1],
-        duration: 1100,
-        delay: 80,
-        ease: "outQuint",
-      });
-    }
-  }, []);
+  // The opening sequence (valley push-in, name, portrait, intro) is CSS: see "Hero opening" in globals.css.
 
   return (
     <>
@@ -102,7 +73,7 @@ export function Hero({ portraitSrc }: { portraitSrc: string | null }) {
     <section
       ref={heroRef}
       id="hero"
-      className="hero-layers relative flex h-[88dvh] min-h-[600px] w-full flex-col justify-between bg-bg overflow-hidden select-none lg:h-dvh lg:min-h-[720px] lg:border-b lg:border-line"
+      className="hero-layers relative flex h-[88dvh] min-h-[600px] w-full flex-col justify-between bg-bg overflow-hidden select-none lg:h-dvh lg:min-h-[720px]"
     >
       <HeroScene />
       <Garland />
@@ -110,15 +81,15 @@ export function Hero({ portraitSrc }: { portraitSrc: string | null }) {
       <div className="relative z-30 flex flex-1 flex-col items-center justify-start px-5 pt-28 text-center lg:pt-24">
         {/* Phones and tablets: greeting and name together in the flow. From lg the visible pair moves to
             the layered name below, and this heading stays for screen readers only. */}
-        <h1 className="flex flex-col items-center lg:sr-only">
+        <h1 className="hero-open-name flex flex-col items-center lg:sr-only">
           <span className="text-3xl font-semibold tracking-tight text-text">{greeting}</span>
           <span className="mt-1 text-[22vw] sm:text-[7.5rem] font-extrabold uppercase leading-[0.8] tracking-[-0.04em] text-text">
             {profile.name}
           </span>
         </h1>
 
-        <p className="relative z-30 mt-4 font-mono text-sm sm:text-base lg:text-lg uppercase tracking-[0.25em] text-accent font-semibold">
-          {profile.title}
+        <p className="hero-open-late relative z-30 mt-3 text-base text-text-2 lg:hidden">
+          {profile.title}, Yogyakarta
         </p>
 
       </div>
@@ -161,10 +132,10 @@ export function Hero({ portraitSrc }: { portraitSrc: string | null }) {
 
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-48 bg-gradient-to-t from-bg via-bg/60 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-48 bg-gradient-to-t from-bg via-bg/60 to-transparent lg:h-80 lg:via-bg/70"
       />
 
-      <div className="absolute bottom-12 left-12 z-30 hidden max-w-md rounded-2xl bg-bg/90 p-5 text-left lg:block">
+      <div className="hero-open-late absolute bottom-14 left-[max(3rem,calc((100vw-1200px)/2+3rem))] z-30 hidden max-w-sm text-left lg:block">
         <HeroIntro align="left" />
       </div>
 
@@ -177,7 +148,7 @@ export function Hero({ portraitSrc }: { portraitSrc: string | null }) {
       </a>
     </section>
 
-    <div className="border-b border-line px-5 pb-12 pt-4 lg:hidden">
+    <div className="hero-open-late px-5 pb-12 pt-4 lg:hidden">
       <div className="mx-auto max-w-[460px]">
         <HeroIntro />
       </div>

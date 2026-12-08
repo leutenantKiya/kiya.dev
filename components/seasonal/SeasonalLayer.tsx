@@ -11,8 +11,6 @@ export function SeasonalLayer() {
 
   return (
     <>
-      <div aria-hidden className="retro-scan" />
-      <div aria-hidden className="retro-grain" />
       <Snowfall />
       <SantaSleigh />
     </>

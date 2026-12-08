@@ -20,7 +20,7 @@ function LabTile({ artifact }: { artifact: Artifact }) {
   return (
     <Wrapper
       {...(href ? { href, target: "_blank", rel: "noopener noreferrer" } : {})}
-      className="group flex flex-col rounded-lg border border-line p-4 transition-colors duration-150 hover:border-text-2 hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+      className="group flex flex-col rounded-xl bg-surface p-5 transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent"
     >
       <div className="flex items-center gap-2 font-mono text-xs text-text-2">
         <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusColor[artifact.status]}`} title={artifact.status} />
@@ -76,14 +76,14 @@ export function LabIndex() {
 
   return (
     <div className="mt-6">
-      <p className="mb-4 text-sm text-text-2">{about.labLine}</p>
+      <p className="mb-8 max-w-[52ch] text-lg text-text-2 [text-wrap:pretty]">{about.labLine}</p>
 
       <div role="group" aria-label={id ? "Saring berdasarkan jenis" : "Filter by type"} className="mb-4 flex flex-wrap gap-2">
         {chip("all", id ? "semua" : "all", entries.length)}
         {types.map(([t, n]) => chip(t, t, n))}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="reveal-grid grid gap-3 sm:grid-cols-2">
         {shown.map((a) => (
           <LabTile key={a.name} artifact={a} />
         ))}

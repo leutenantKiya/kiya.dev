@@ -73,16 +73,24 @@ export function Snowfall() {
       attributeFilter: ["data-theme"],
     });
 
+    // Full snow over the hero, a light dusting over the reading sections below it.
+    const dust = () => {
+      canvas.style.opacity = window.scrollY < window.innerHeight * 0.6 ? "1" : "0.3";
+    };
+
     readColor();
     resize();
+    dust();
     start();
     window.addEventListener("resize", resize);
+    window.addEventListener("scroll", dust, { passive: true });
     document.addEventListener("visibilitychange", start);
 
     return () => {
       cancelAnimationFrame(raf);
       observer.disconnect();
       window.removeEventListener("resize", resize);
+      window.removeEventListener("scroll", dust);
       document.removeEventListener("visibilitychange", start);
     };
   }, []);
@@ -91,7 +99,7 @@ export function Snowfall() {
     <canvas
       ref={canvasRef}
       aria-hidden
-      className="pointer-events-none fixed inset-0 z-30"
+      className="pointer-events-none fixed inset-0 z-30 transition-opacity duration-700"
     />
   );
 }
