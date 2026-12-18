@@ -77,7 +77,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
     <div
       role="group"
       aria-label="Theme mode"
-      className={`inline-flex items-center border border-line font-mono text-xs ${compact ? "rounded-full" : "rounded-md"}`}
+      className={`inline-flex items-center bg-surface-2 p-0.5 text-sm font-semibold ${"rounded-full"}`}
     >
       {options.map((option) => {
         const active = theme === option.value;
@@ -89,14 +89,14 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
             aria-label={option.iconTitle}
             aria-pressed={active}
             onClick={() => setTheme(option.value)}
-            className={`flex items-center gap-1.5 px-2 py-1.5 transition-colors duration-150 first:rounded-l-[inherit] last:rounded-r-[inherit] focus-visible:outline-2 focus-visible:outline-accent ${
+            className={`flex items-center gap-1.5 px-2 py-1.5 transition-colors duration-150 rounded-full focus-visible:outline-2 focus-visible:outline-accent ${
               active
-                ? "bg-surface-2 text-accent"
+                ? "bg-ink text-white dark:bg-white dark:text-ink"
                 : "text-text-2 hover:text-text"
             }`}
           >
             {option.icon}
-            {!compact && <span className="hidden sm:inline text-[11px]">{option.label}</span>}
+            {!compact && <span className="hidden sm:inline text-sm">{option.label}</span>}
           </button>
         );
       })}

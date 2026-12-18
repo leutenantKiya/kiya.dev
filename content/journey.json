@@ -1,0 +1,82 @@
+[
+  {
+    "medal": 0
+  },
+  {
+    "patch": "study",
+    "date": {
+      "en": "2024",
+      "id": "2024"
+    },
+    "title": {
+      "en": "Informatics at UKDW",
+      "id": "Informatika di UKDW"
+    },
+    "text": {
+      "en": "I came from SMA Negeri 3 Yogyakarta and started at Universitas Kristen Duta Wacana. I graduate in 2028.",
+      "id": "Aku datang dari SMA Negeri 3 Yogyakarta dan mulai kuliah di Universitas Kristen Duta Wacana. Lulusnya tahun 2028."
+    }
+  },
+  {
+    "patch": "teach",
+    "date": {
+      "en": "Since 2024",
+      "id": "Sejak 2024"
+    },
+    "job": "Universitas Kristen Duta Wacana"
+  },
+  {
+    "patch": "build",
+    "date": {
+      "en": "Since 2024",
+      "id": "Sejak 2024"
+    },
+    "job": "Independent"
+  },
+  {
+    "medal": 1
+  },
+  {
+    "medal": 2
+  },
+  {
+    "medal": 3
+  },
+  {
+    "image": "/arbor-mark.webp",
+    "date": {
+      "en": "2026",
+      "id": "2026"
+    },
+    "title": {
+      "en": "Encode Club UXMaxx",
+      "id": "Encode Club UXMaxx"
+    },
+    "text": {
+      "en": "Three of us built Arbor, a streaming site for independent films, in 7 days.",
+      "id": "Kami bertiga membangun Arbor, situs streaming untuk film independen, dalam 7 hari."
+    }
+  },
+  {
+    "image": "/genesis-square.webp",
+    "date": {
+      "en": "2026",
+      "id": "2026"
+    },
+    "title": {
+      "en": "NEAR Hackathon",
+      "id": "NEAR Hackathon"
+    },
+    "text": {
+      "en": "Three of us built Genesis Town, a market-town game whose economy settles on a blockchain.",
+      "id": "Kami bertiga membangun Genesis Town, game kota pasar yang ekonominya diselesaikan di blockchain."
+    },
+    "link": {
+      "href": "/work/genesis-town",
+      "label": {
+        "en": "Read the Genesis Town case study",
+        "id": "Baca studi kasus Genesis Town"
+      }
+    }
+  }
+]

@@ -8,10 +8,10 @@ import { useFrameloop } from "@/components/seasonal/three/useFrameloop";
 import data from "./room-parts.json";
 
 /**
- * Kiya's room: a cutaway corner diorama built from the img2threejs sculpt spec (.img2threejs/, exported
- * by build_spec.py into room-parts.json). One number, `night` (0 = day, 1 = night), follows the theme
+ * Kiya's room: a cutaway corner diorama built from the img2threejs sculpt spec (.img2threejs/, kept out of
+ * git; build_spec.py exported it into room-parts.json). One number, `night` (0 = day, 1 = night), follows the theme
  * and drives the light: sun through the window by day, string lights, lamp and monitor by night.
- * `progress` (0-1) comes from the scroll and flies the camera from the whole room into the monitor.
+ * `progress` (0-1) comes from the scroll and flies the camera from the whole room up to the monitor.
  */
 
 type Part = {
@@ -29,6 +29,15 @@ type Mat = { color: string; roughness: number; metalness: number; emissive: stri
 const PARTS = data.parts as Part[];
 const MATS = data.materials as Record<string, Mat>;
 
+// The room in the site's own colours: cloud, grey-blue and navy, with gold and the plants as the warm spots.
+const PAINT: Record<string, string> = {
+  wood: "#c9d4e4", "wood-dark": "#a9b8d0", "wall-paint": "#eef3fa", "plastic-cream": "#f8fafd", "plastic-red": "#24376b",
+  "plastic-dark": "#1b2749", "fabric-sage": "#5f9be6", "ceramic-blue": "#ffc83d", terracotta: "#8798b5", leaf: "#6c9c72",
+  cardboard: "#b5c3d8", paper: "#ffffff", "note-yellow": "#ffd468", poster: "#14224f",
+};
+/** Single parts that take another colour than their material. */
+const PICKED: Record<string, string> = { "key-2-9": "#ffc83d", "fan-0": "#ffc83d", "fan-1": "#ffc83d", "fan-2": "#ffc83d", "books-1": "#5f9be6", desk: "#dfe6f0", riser: "#dfe6f0" };
+
 export type Screen = { title: string; image: string };
 
 const TRANSITION_S = 2.5;
@@ -36,7 +45,7 @@ const SKY_DAY = new THREE.Color("#b9dcf7");
 const SKY_NIGHT = new THREE.Color("#1b2442");
 const GLOW_DAY = new THREE.Color("#9ec3ea");
 const GLOW_NIGHT = new THREE.Color("#2a3a70");
-// Camera path: whole room -> desk -> into the monitor (its screen is at z -0.925, centre -0.28, 1.225).
+// Camera path: whole room -> desk -> monitor (its screen is at z -0.925, centre -0.28, 1.225).
 // The first point is recomputed every frame so the whole room fits the free part of the stage.
 const ROOM_CENTER = new THREE.Vector3(0.3, 0.95, -0.1);
 const ROOM_RADIUS = 1.95;
@@ -92,7 +101,7 @@ function letterTexture(letter: string, bg: string, ink: string) {
     g.fillStyle = bg;
     g.fillRect(0, 0, 128, 128);
     g.fillStyle = ink;
-    g.font = "800 86px Georgia, serif";
+    g.font = "800 86px Archivo, sans-serif";
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillText(letter, 64, 70);
@@ -155,8 +164,8 @@ function useScreenTexture(screens: Screen[], reduced: boolean) {
       if (img) cover(g, img, 0, 44, 1000, 556);
       g.fillStyle = "rgba(10, 12, 20, 0.72)";
       g.fillRect(0, 528, 1000, 72);
-      g.fillStyle = "#f4eee6";
-      g.font = "700 34px Georgia, serif";
+      g.fillStyle = "#ffffff";
+      g.font = "700 34px Archivo, sans-serif";
       g.textAlign = "left";
       g.fillText(s.title, 32, 576);
       texture.needsUpdate = true;
@@ -205,10 +214,14 @@ type Handlers = {
   onPoster: () => void;
   onLamp: () => void;
   onMonitor: () => void;
+  /** What the cursor's label says over each thing. */
+  cues: { poster: string; lamp: string; monitor: string; piano: string };
 };
 
-function pointer(on: boolean) {
-  document.body.style.cursor = on ? "pointer" : "";
+/** Shows that something can be used: the hand, and the word that the cursor's label takes (CursorJet). */
+function pointer(canvas: HTMLElement | null, says = "") {
+  document.body.style.cursor = says ? "pointer" : "";
+  if (canvas) canvas.dataset.cue = says;
 }
 
 function RoomModel({ night, screens, reduced, handlers }: { night: React.RefObject<number>; screens: Screen[]; reduced: boolean; handlers: Handlers }) {
@@ -216,7 +229,7 @@ function RoomModel({ night, screens, reduced, handlers }: { night: React.RefObje
     const out: Record<string, THREE.MeshStandardMaterial> = {};
     for (const [id, m] of Object.entries(MATS)) {
       out[id] = new THREE.MeshStandardMaterial({
-        color: m.color,
+        color: PAINT[id] ?? m.color,
         roughness: Math.max(0.35, m.roughness),
         metalness: m.metalness,
         emissive: m.emissive ?? "#000000",
@@ -226,16 +239,21 @@ function RoomModel({ night, screens, reduced, handlers }: { night: React.RefObje
         side: id === "lamp-glow" ? THREE.DoubleSide : THREE.FrontSide,
       });
     }
+    for (const p of PARTS) {
+      if (!PICKED[p.id]) continue;
+      out[p.id] = out[p.mat].clone();
+      out[p.id].color.set(PICKED[p.id]);
+    }
     return out;
   }, []);
 
   const screen = useScreenTexture(screens, reduced);
   const decals = useMemo(() => {
     const poster = canvasTexture(340, 460, (g) => {
-      g.fillStyle = "#1e3a4a";
+      g.fillStyle = "#14224f";
       g.fillRect(0, 0, 340, 460);
-      g.fillStyle = "#f4eee6";
-      g.font = "800 40px Georgia, serif";
+      g.fillStyle = "#ffffff";
+      g.font = "800 40px Archivo, sans-serif";
       g.textAlign = "center";
       g.fillText("GENESIS", 170, 380);
       g.fillText("TOWN", 170, 424);
@@ -250,19 +268,19 @@ function RoomModel({ night, screens, reduced, handlers }: { night: React.RefObje
     return {
       poster,
       plaque: canvasTexture(256, 64, (g) => {
-        g.fillStyle = "#c98f5e";
+        g.fillStyle = "#24376b";
         g.fillRect(0, 0, 256, 64);
-        g.fillStyle = "#4a2c18";
-        g.font = "800 44px Georgia, serif";
+        g.fillStyle = "#ffffff";
+        g.font = "800 44px Archivo, sans-serif";
         g.textAlign = "center";
         g.textBaseline = "middle";
         g.fillText("KIYA", 128, 36);
       }),
       letters: [
-        letterTexture("K", "#b8574a", "#f4eee6"),
-        letterTexture("I", "#f4eee6", "#b8574a"),
-        letterTexture("Y", "#8ba67e", "#f4eee6"),
-        letterTexture("A", "#c98f5e", "#f4eee6"),
+        letterTexture("K", "#24376b", "#ffffff"),
+        letterTexture("I", "#ffffff", "#24376b"),
+        letterTexture("Y", "#5f9be6", "#ffffff"),
+        letterTexture("A", "#ffc83d", "#14224f"),
       ],
     };
   }, []);
@@ -305,13 +323,14 @@ function RoomModel({ night, screens, reduced, handlers }: { night: React.RefObje
     playNote(p.id.startsWith("w") ? WHITE_HZ[i] : BLACK_HZ[i]);
     pressed.current[p.id] = 0.18;
   };
-  const hover = {
+  const canvas = useThree((three) => three.gl.domElement);
+  const hover = (says: string) => ({
     onPointerOver: (e: ThreeEvent<PointerEvent>) => {
       e.stopPropagation();
-      pointer(true);
+      pointer(canvas, says);
     },
-    onPointerOut: () => pointer(false),
-  };
+    onPointerOut: () => pointer(canvas),
+  });
 
   return (
     <group>
@@ -323,7 +342,7 @@ function RoomModel({ night, screens, reduced, handlers }: { night: React.RefObje
           const ref = p.id === "clock-hand-h" ? hourHand : minuteHand;
           return (
             <group key={key} ref={ref} position={[-0.42, 1.88, p.pos[2]]}>
-              <mesh position={[0, h / 2 - 0.01, 0]} material={materials[p.mat]}>
+              <mesh position={[0, h / 2 - 0.01, 0]} material={materials[PICKED[p.id] ? p.id : p.mat]}>
                 <boxGeometry args={[w, h, d]} />
               </mesh>
             </group>
@@ -332,14 +351,14 @@ function RoomModel({ night, screens, reduced, handlers }: { night: React.RefObje
         if (p.prim === "tube" && p.tube) {
           const curve = new THREE.CatmullRomCurve3(p.tube.points.map((v) => new THREE.Vector3(...v)));
           return (
-            <mesh key={key} material={materials[p.mat]}>
+            <mesh key={key} material={materials[PICKED[p.id] ? p.id : p.mat]}>
               <tubeGeometry args={[curve, 64, p.tube.radius, 6, false]} />
             </mesh>
           );
         }
         if (p.id === "monitor-screen") {
           return (
-            <mesh key={key} position={p.pos} onClick={(e) => { e.stopPropagation(); handlers.onMonitor(); }} {...hover}>
+            <mesh key={key} position={p.pos} onClick={(e) => { e.stopPropagation(); handlers.onMonitor(); }} {...hover(handlers.cues.monitor)}>
               <planeGeometry args={[w, h]} />
               <meshStandardMaterial map={screen} emissive="#ffffff" emissiveMap={screen} emissiveIntensity={0.95} roughness={0.35} />
             </mesh>
@@ -347,7 +366,7 @@ function RoomModel({ night, screens, reduced, handlers }: { night: React.RefObje
         }
         if (p.id === "poster") {
           return (
-            <mesh key={key} position={[p.pos[0], p.pos[1], p.pos[2] + 0.004]} onClick={(e) => { e.stopPropagation(); handlers.onPoster(); }} {...hover}>
+            <mesh key={key} position={[p.pos[0], p.pos[1], p.pos[2] + 0.004]} onClick={(e) => { e.stopPropagation(); handlers.onPoster(); }} {...hover(handlers.cues.poster)}>
               <planeGeometry args={[w, h]} />
               <meshStandardMaterial map={decals.poster} roughness={0.8} />
             </mesh>
@@ -377,9 +396,9 @@ function RoomModel({ night, screens, reduced, handlers }: { night: React.RefObje
               key={key}
               ref={(m) => { keyMeshes.current[p.id] = m; }}
               position={p.pos}
-              material={materials[p.mat]}
+              material={materials[PICKED[p.id] ? p.id : p.mat]}
               onClick={keyPress(p)}
-              {...hover}
+              {...hover(handlers.cues.piano)}
             >
               <boxGeometry args={[w, h, d]} />
             </mesh>
@@ -387,7 +406,7 @@ function RoomModel({ night, screens, reduced, handlers }: { night: React.RefObje
         }
 
         const lamp = p.id.startsWith("lamp-");
-        const events = lamp ? { onClick: (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); handlers.onLamp(); }, ...hover } : {};
+        const events = lamp ? { onClick: (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); handlers.onLamp(); }, ...hover(handlers.cues.lamp) } : {};
         const scale: [number, number, number] | undefined =
           p.prim === "sphere" || p.prim === "ellipsoid" ? [w, h, d] : undefined;
 
@@ -401,7 +420,7 @@ function RoomModel({ night, screens, reduced, handlers }: { night: React.RefObje
               smoothness={2}
               position={p.pos}
               rotation={p.rot}
-              material={materials[p.mat]}
+              material={materials[PICKED[p.id] ? p.id : p.mat]}
               castShadow
               receiveShadow
               {...events}
@@ -409,7 +428,7 @@ function RoomModel({ night, screens, reduced, handlers }: { night: React.RefObje
           );
         }
         return (
-          <mesh key={key} position={p.pos} rotation={p.rot} scale={scale} material={materials[p.mat]} castShadow receiveShadow {...events}>
+          <mesh key={key} position={p.pos} rotation={p.rot} scale={scale} material={materials[PICKED[p.id] ? p.id : p.mat]} castShadow receiveShadow {...events}>
             {scale ? <sphereGeometry args={[0.5, 20, 14]} /> : geometryFor(p)}
           </mesh>
         );
@@ -424,15 +443,15 @@ function Lights({ night }: { night: React.RefObject<number> }) {
   const strand = useRef<THREE.PointLight>(null);
   const lamp = useRef<THREE.PointLight>(null);
   const monitor = useRef<THREE.PointLight>(null);
-  const day = useMemo(() => ({ sky: new THREE.Color("#fff4e6"), ground: new THREE.Color("#c9a27e"), sun: new THREE.Color("#ffe2b8") }), []);
-  const dark = useMemo(() => ({ sky: new THREE.Color("#3a4570"), ground: new THREE.Color("#1a1410"), sun: new THREE.Color("#9fb4ff") }), []);
+  const day = useMemo(() => ({ sky: new THREE.Color("#f3f8ff"), ground: new THREE.Color("#b4c4de"), sun: new THREE.Color("#fffaf0") }), []);
+  const dark = useMemo(() => ({ sky: new THREE.Color("#3a4570"), ground: new THREE.Color("#10182f"), sun: new THREE.Color("#9fb4ff") }), []);
 
   useFrame(() => {
     const n = night.current;
     if (hemi.current) {
       hemi.current.color.copy(day.sky).lerp(dark.sky, n);
       hemi.current.groundColor.copy(day.ground).lerp(dark.ground, n);
-      hemi.current.intensity = 1.25 - n * 0.95;
+      hemi.current.intensity = 1.6 - n * 1.3;
     }
     if (key.current) {
       key.current.color.copy(day.sun).lerp(dark.sun, n);
@@ -457,8 +476,8 @@ function Lights({ night }: { night: React.RefObject<number> }) {
         shadow-camera-top={2.5}
         shadow-camera-bottom={-2.5}
       />
-      <pointLight ref={strand} position={[-0.2, 1.55, -0.75]} color="#ffc978" distance={2.6} decay={1.6} />
-      <pointLight ref={lamp} position={[0.3, 0.32, -0.45]} color="#ffb860" distance={1.6} decay={1.6} />
+      <pointLight ref={strand} position={[-0.2, 1.55, -0.75]} color="#ffe3bd" distance={2.6} decay={1.6} />
+      <pointLight ref={lamp} position={[0.3, 0.32, -0.45]} color="#ffdca8" distance={1.6} decay={1.6} />
       <pointLight ref={monitor} position={[-0.28, 1.2, -0.7]} color="#9fb6ff" distance={1.4} decay={1.8} />
     </>
   );
@@ -488,7 +507,7 @@ function Director({ progress, frame, night, target, reduced }: { progress: React
 
     smooth.current += (progress.current - smooth.current) * (reduced ? 1 : 0.12);
     // Ease so the camera lingers on the whole room, then commits to the screen.
-    const t = smooth.current < 0.5 ? 2 * smooth.current ** 2 : 1 - (-2 * smooth.current + 2) ** 2 / 2;
+    const t = 0.72 * (smooth.current < 0.5 ? 2 * smooth.current ** 2 : 1 - (-2 * smooth.current + 2) ** 2 / 2);
 
     // Fit the room's bounding sphere into the free part of the stage: pull back until it fits the
     // region's height and width, then shift the image so its centre sits on the region's centre.
@@ -521,7 +540,15 @@ function Scene({ progress, frame, screens, reduced, handlers }: { progress: Reac
   const isDark = () => document.documentElement.getAttribute("data-theme") === "dark";
   const night = useRef(isDark() ? 1 : 0);
   const target = useRef(night.current);
-  const invalidate = useThree((s) => s.invalidate);
+  const { invalidate, advance, gl, scene, camera } = useThree();
+
+  // The loop sleeps until the room is on screen, so draw one frame ahead of time: it compiles the shaders
+  // and sends the textures, which would otherwise stall the scroll as the room comes into view.
+  useEffect(() => {
+    let live = true;
+    void gl.compileAsync(scene, camera).then(() => { if (live) advance(performance.now()); });
+    return () => { live = false; };
+  }, [gl, scene, camera, advance]);
 
   useEffect(() => {
     const observer = new MutationObserver(() => {
@@ -535,7 +562,7 @@ function Scene({ progress, frame, screens, reduced, handlers }: { progress: Reac
   return (
     <>
       <Director progress={progress} frame={frame} night={night} target={target} reduced={reduced} />
-      <ContactShadows position={[0, -0.09, 0]} scale={6.5} blur={2.4} far={1.2} opacity={0.38} resolution={512} frames={1} color="#3a2414" />
+      <ContactShadows position={[0, -0.09, 0]} scale={6.5} blur={2.4} far={1.2} opacity={0.38} resolution={512} frames={1} color="#16224f" />
       <Lights night={night} />
       <RoomModel night={night} screens={screens} reduced={reduced} handlers={handlers} />
     </>
@@ -563,7 +590,7 @@ export default function RoomScene({
   const frameloop = useFrameloop(wrapper, reduced);
   const [dpr] = useState<[number, number]>(compact ? [1, 1.25] : [1, 1.75]);
 
-  useEffect(() => () => pointer(false), []);
+  useEffect(() => () => pointer(null), []);
 
   return (
     <div ref={wrapper} className="h-full w-full">

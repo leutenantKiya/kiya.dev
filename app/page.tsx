@@ -1,48 +1,40 @@
-import fs from "node:fs";
-import path from "node:path";
-import { sections } from "@/lib/profile";
-import { ProjectFolders } from "@/components/work/ProjectFolders";
-import { SkillTabs } from "@/components/skills/SkillTabs";
-import { LabIndex } from "@/components/lab/LabIndex";
-import { ExperienceTimeline } from "@/components/experience/ExperienceTimeline";
+import type { ReactNode } from "react";
+import { About } from "@/components/about/About";
 import { Contact } from "@/components/contact/Contact";
+import FeedbackJar from "@/components/contact/FeedbackJar";
+import { FlightStage } from "@/components/flight/FlightStage";
 import { Hero } from "@/components/hero/Hero";
+import { Journey } from "@/components/journey/Journey";
+import { LabIndex } from "@/components/lab/LabIndex";
 import { RoomDive } from "@/components/room/RoomDive";
+import { Hangar } from "@/components/skills/Hangar";
+import { Missions } from "@/components/work/Missions";
 import { RevealSection } from "@/components/ui/RevealSection";
-import { SectionTitle } from "@/components/ui/SectionTitle";
 
-const SECTION = {
-  work: ProjectFolders,
-  skills: SkillTabs,
-  experience: ExperienceTimeline,
-  lab: LabIndex,
-  contact: Contact,
-} as const;
+/** A section with its own field of colour. It covers the sky; the ones without a Field are windows onto it. */
+function Field({ id, tone = "", children }: { id: string; tone?: "" | "field-air" | "field-sky"; children: ReactNode }) {
+  return (
+    <div className={`field ${tone} relative z-10`}>
+      <RevealSection id={id} className="mx-auto max-w-[1440px] scroll-mt-16 px-5 py-20 sm:px-8 lg:px-12 lg:py-24">
+        {children}
+      </RevealSection>
+    </div>
+  );
+}
 
 export default function Home() {
-  const portraitSrc = fs.existsSync(path.join(process.cwd(), "public", "me.png")) ? "/me.png" : null;
-
   return (
     <>
-      <Hero portraitSrc={portraitSrc} />
+      <FlightStage />
+      <Hero />
+      <Missions />
+      <Field id="lab" tone="field-air"><LabIndex /></Field>
+      <Hangar />
+      <Field id="about"><About /></Field>
       <RoomDive />
-
-      <div className="mx-auto max-w-[1200px] px-5 pb-16 sm:px-8 lg:px-12">
-        {sections.map((section) => {
-          const Body = SECTION[section.id as keyof typeof SECTION];
-          if (!Body) return null;
-          return (
-            <RevealSection
-              key={section.id}
-              id={section.id}
-              className="scroll-mt-24 py-20 first:pt-12 lg:py-32"
-            >
-              <SectionTitle sectionId={section.id} />
-              <Body />
-            </RevealSection>
-          );
-        })}
-      </div>
+      <Field id="experience" tone="field-sky"><Journey /></Field>
+      <Contact />
+      <Field id="notes"><FeedbackJar /></Field>
     </>
   );
 }

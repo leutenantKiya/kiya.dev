@@ -9,8 +9,8 @@
       "Solidity",
       "Particle Network"
     ],
-    "purpose": "Pay-per-second streaming for independent cinema, built in 7 days for the Encode Club UXMaxx Hackathon",
-    "purpose_id": "Streaming bayar-per-detik untuk bioskop independen, dibangun dalam 7 hari untuk Encode Club UXMaxx Hackathon",
+    "purpose": "Independent films you pay for by the second, built in 7 days for the Encode Club UXMaxx Hackathon",
+    "purpose_id": "Film independen yang dibayar per detik, dibangun dalam 7 hari untuk Encode Club UXMaxx Hackathon",
     "status": "done",
     "repo": "https://github.com/leutenantKiya/Arbor",
     "demo": "https://arbor-watch.vercel.app",
@@ -57,8 +57,8 @@
     "stack": [
       "JavaScript"
     ],
-    "purpose": "Interactive visualization of the OS deadlock-avoidance algorithm",
-    "purpose_id": "Visualisasi interaktif algoritma pencegahan deadlock pada Sistem Operasi",
+    "purpose": "An interactive look at how an operating system avoids deadlock",
+    "purpose_id": "Visualisasi interaktif cara sistem operasi menghindari deadlock",
     "status": "done",
     "repo": "https://github.com/leutenantKiya/SO_Bankers_Alghoritm",
     "demo": null,
@@ -165,5 +165,22 @@
     "demo": null,
     "insight": "In progress: the trending page works, the film detail page is next",
     "insight_id": "Sedang dikerjakan: halaman trending sudah jalan, halaman detail film berikutnya"
+  },
+  {
+    "name": "Phishing URL Detector",
+    "type": "experiment",
+    "year": "2026",
+    "stack": [
+      "Python",
+      "Streamlit",
+      "Jupyter"
+    ],
+    "purpose": "Checks a link for phishing from its domain alone, trained on the PhiUSIIL dataset",
+    "purpose_id": "Memeriksa tautan phishing cuma dari domainnya, dilatih dengan dataset PhiUSIIL",
+    "status": "done",
+    "repo": "https://github.com/leutenantKiya/url_phising_detector",
+    "demo": null,
+    "insight": "Tested against look-alike domains, such as a paypal.com spelled with a Cyrillic letter",
+    "insight_id": "Diuji dengan domain tiruan, misalnya paypal.com yang memakai huruf Kiril"
   }
 ]

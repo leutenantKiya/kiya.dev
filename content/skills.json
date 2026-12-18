@@ -6,15 +6,15 @@
       "id": "Produk dan frontend"
     },
     "summary": {
-      "en": "I turn an idea into screens people can use on day one: web apps in React and Next.js, a mobile app in Flutter, and an editor with an infinite canvas.",
-      "id": "Aku mengubah ide jadi layar yang langsung bisa dipakai: aplikasi web dengan React dan Next.js, aplikasi mobile dengan Flutter, dan editor dengan kanvas tak terbatas."
+      "en": "I build the screens people use: web apps in React and Next.js, a mobile app in Flutter, and an editor with an infinite canvas.",
+      "id": "Aku membangun layar yang dipakai orang: aplikasi web dengan React dan Next.js, aplikasi mobile dengan Flutter, dan editor dengan kanvas tak terbatas."
     },
     "tools": [
       "React",
       "Next.js",
       "TypeScript",
-      "Flutter",
       "Tailwind CSS",
+      "Flutter",
       "TipTap"
     ],
     "proof": {
@@ -28,6 +28,14 @@
         "Arbor: aplikasi web untuk penonton dan pembuat film, dengan login Google di depan dompet blockchain.",
         "Nutrify: aplikasi Flutter yang mengubah foto makanan jadi kalori dan makro."
       ]
+    },
+    "part": {
+      "en": "The cockpit",
+      "id": "Kokpit"
+    },
+    "why": {
+      "en": "It's the part the pilot touches, so it has to make sense at a glance.",
+      "id": "Ini bagian yang disentuh pilot, jadi harus langsung bisa dipahami."
     }
   },
   {
@@ -37,16 +45,20 @@
       "id": "Backend dan data"
     },
     "summary": {
-      "en": "I design the APIs and data models behind the screens, and I keep two people's edits in sync in real time.",
-      "id": "Aku merancang API dan model data di balik layar, dan menjaga suntingan dua orang tetap sinkron secara real-time."
+      "en": "I design the APIs and data models, and the parts that have to keep running: a game economy that ticks every two seconds, and live editing that keeps everyone's changes in sync.",
+      "id": "Aku merancang API dan model data, juga bagian yang harus terus berjalan: ekonomi game yang berputar tiap dua detik, dan editor bersama yang menjaga perubahan semua orang tetap sinkron."
     },
     "tools": [
+      "Node.js",
+      "Express",
       "FastAPI",
-      "Postgres",
-      "SQL",
-      "WebSockets",
-      "Yjs CRDT",
-      "Docker"
+      "Laravel",
+      "PostgreSQL",
+      "MySQL",
+      "SQLite",
+      "Docker",
+      "Kong",
+      "Yjs"
     ],
     "proof": {
       "en": [
@@ -61,23 +73,34 @@
         "Arbor: tontonan per detik dihitung off-chain di Postgres, lalu diselesaikan on-chain secara batch.",
         "Lazy Builder: kolaborasi real-time lewat WebSockets dengan Yjs CRDT."
       ]
+    },
+    "part": {
+      "en": "The engines",
+      "id": "Mesin"
+    },
+    "why": {
+      "en": "Nobody looks at them in flight, and nothing moves without them.",
+      "id": "Tak ada yang melihatnya saat terbang, tapi tanpa ini tak ada yang bergerak."
     }
   },
   {
     "id": "ml",
     "title": {
-      "en": "Applied machine learning",
-      "id": "Machine learning terapan"
+      "en": "AI and machine learning",
+      "id": "AI dan machine learning"
     },
     "summary": {
-      "en": "I put models inside products, where a photo or a message has to become a useful answer in seconds.",
-      "id": "Aku memasang model di dalam produk, tempat sebuah foto atau pesan harus jadi jawaban yang berguna dalam hitungan detik."
+      "en": "I put models to work inside products. A food photo becomes calories, and a customer's message reaches the right one of eleven handlers.",
+      "id": "Aku memakai model di dalam produk. Foto makanan jadi angka kalori, dan pesan pelanggan sampai ke satu dari sebelas handler yang tepat."
     },
     "tools": [
       "Python",
-      "Multi-model pipelines",
+      "YOLOv8",
       "OpenCV",
-      "NLP intent routing",
+      "Gemini SDK",
+      "Claude Code",
+      "MCP",
+      "OpenBot",
       "Jupyter"
     ],
     "proof": {
@@ -91,24 +114,32 @@
         "AILY: perutean niat bahasa alami untuk chatbot e-commerce.",
         "Lab: model regresi tekanan hidrostatis, dan deteksi wajah dengan Haar cascades."
       ]
+    },
+    "part": {
+      "en": "The radar",
+      "id": "Radar"
+    },
+    "why": {
+      "en": "It turns a noisy signal into something you can act on.",
+      "id": "Ia mengubah sinyal berisik jadi sesuatu yang bisa ditindaklanjuti."
     }
   },
   {
     "id": "web3",
     "title": {
-      "en": "Web3 without the friction",
-      "id": "Web3 tanpa ribet"
+      "en": "Web3 behind the scenes",
+      "id": "Web3 di balik layar"
     },
     "summary": {
-      "en": "I hide the blockchain from people who just want to use the product: no seed phrase, no wallet popup, no gas fees on their side. I've done it twice, for a streaming site and for a game.",
-      "id": "Aku menyembunyikan blockchain dari orang yang cuma ingin memakai produknya: tanpa seed phrase, tanpa popup dompet, tanpa biaya gas di sisi mereka. Sudah kulakukan dua kali, untuk situs streaming dan untuk game."
+      "en": "I've built a game and a streaming site on a blockchain. People sign in with Google and use them like any other site, because the wallet and the gas fees are handled for them.",
+      "id": "Aku sudah membangun game dan situs streaming di atas blockchain. Orang masuk pakai Google dan memakainya seperti situs biasa, karena dompet dan biaya gasnya sudah diurus."
     },
     "tools": [
       "NEAR",
-      "Rust contracts",
+      "Rust",
       "Solidity",
       "Particle Network",
-      "Account abstraction",
+      "Merkle settlement",
       "Gas relayers"
     ],
     "proof": {
@@ -120,6 +151,14 @@
         "Genesis Town: item dan koin sebagai token NEAR, satu settlement per hari game, dan relayer yang membayar gas semua pemain.",
         "Arbor: login Google yang diam-diam membuat dompet, transaksi tanpa gas, dan pembuat film dibayar per detik tontonan."
       ]
+    },
+    "part": {
+      "en": "The stealth skin",
+      "id": "Lapisan siluman"
+    },
+    "why": {
+      "en": "The blockchain is there. You're not supposed to see it.",
+      "id": "Blockchain-nya ada. Kamu memang tidak seharusnya melihatnya."
     }
   }
 ]

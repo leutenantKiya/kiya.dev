@@ -1,7 +1,7 @@
 {
   "name": "Kiya",
-  "title": "Product Engineer",
-  "title_id": "Product Engineer",
+  "title": "Full-Stack Engineer",
+  "title_id": "Full-Stack Engineer",
   "bio": "I build products end to end: the interface, the backend, and the data model under both. Recent work includes a streaming site that bills by the second watched and a canvas tool that exports a runnable React project.",
   "bio_id": "Aku membangun produk dari ujung ke ujung: antarmuka, backend, dan model data di bawahnya. Karya terbaru termasuk situs streaming yang menagih per detik tontonan dan alat kanvas yang mengekspor proyek React siap jalan.",
   "pills": [
@@ -32,7 +32,7 @@
       "url": "https://www.instagram.com/gwkiyaco?igsh=MTQ2bnJ2cGJhY3A4Ng=="
     }
   ],
-  "resume": null,
+  "resume": "/antonius-kiya-cv.pdf",
   "sections": [
     {
       "id": "work",
@@ -45,19 +45,20 @@
       "label_id": "Keahlian"
     },
     {
+      "id": "about",
+      "label": "About",
+      "label_id": "Tentang"
+    },
+    {
       "id": "experience",
       "label": "Experience",
       "label_id": "Pengalaman"
-    },
-    {
-      "id": "lab",
-      "label": "Lab",
-      "label_id": "Lab"
     },
     {
       "id": "contact",
       "label": "Contact",
       "label_id": "Kontak"
     }
-  ]
+  ],
+  "full_name": "Antonius Kiya Ananda Derron"
 }

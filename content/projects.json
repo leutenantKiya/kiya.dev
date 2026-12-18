@@ -1,13 +1,15 @@
 [
   {
     "slug": "genesis-town",
+    "featured": true,
     "title": "Genesis Town",
-    "tagline": "A living market town where the economy is the game",
-    "tagline_id": "Kota pasar yang hidup, tempat ekonominya adalah permainannya",
-    "summary": "A multiplayer market town in the browser. Five townsfolk fish, cook and shop on their own, four AI merchants set prices from stock and demand, and players trade face to face or build islands together. The economy settles on NEAR once a game day, and players never see a wallet, a token or a gas fee.",
-    "summary_id": "Kota pasar multipemain di browser. Lima warga memancing, memasak, dan berbelanja sendiri, empat pedagang AI menentukan harga dari stok dan permintaan, dan pemain berdagang langsung atau membangun pulau bersama. Ekonominya diselesaikan di NEAR sekali per hari game, dan pemain tidak pernah melihat dompet, token, atau biaya gas.",
+    "tagline": "A market town where AI merchants set their own prices",
+    "tagline_id": "Kota pasar dengan pedagang AI yang menentukan harganya sendiri",
+    "summary": "Five townsfolk fish, cook and shop on their own. Four AI merchants price every item from stock and demand, and players trade face to face or build islands together. The economy settles on NEAR once a game day, and players just sign in with Google or email.",
+    "summary_id": "Lima warga memancing, memasak, dan berbelanja sendiri. Empat pedagang AI memberi harga tiap barang dari stok dan permintaan, dan pemain berdagang langsung atau membangun pulau bersama. Ekonominya diselesaikan di NEAR sekali tiap hari game, dan pemain cukup masuk pakai Google atau email.",
     "year": "2026",
-    "status": "Playable · NEAR testnet",
+    "status": "Playable, NEAR testnet",
+    "status_id": "Bisa dimainkan, NEAR testnet",
     "stack": [
       "TypeScript",
       "JavaScript",
@@ -17,9 +19,10 @@
       "Docker"
     ],
     "repo": "https://github.com/leutenantKiya/Genesis-Town",
-    "demo": null,
-    "role": "3-person team · NEAR Hackathon",
-    "preview": "/genesis-town.png",
+    "demo": "https://landing.gentown.my.id",
+    "role": "3-person team, NEAR Hackathon",
+    "role_id": "Tim tiga orang, NEAR Hackathon",
+    "preview": "/genesis-landing.webp",
     "files": [
       {
         "name": "engine.js",
@@ -37,17 +40,39 @@
         "size": "49 KB"
       }
     ],
-    "video": "https://x.com/GentownX/status/2121732930133467200"
+    "video": "https://x.com/GentownX/status/2121732930133467200",
+    "previews": [
+      "/genesis-landing.webp",
+      "/genesis-square.webp"
+    ],
+    "mine": "My part: system architecture, the economy engine, NEAR settlement and DevOps.",
+    "mine_id": "Bagianku: arsitektur sistem, mesin ekonomi, settlement NEAR, dan DevOps.",
+    "facts": [
+      {
+        "value": "24 min",
+        "label": "one game day",
+        "value_id": "24 menit",
+        "label_id": "satu hari game"
+      },
+      {
+        "value": "2 s",
+        "label": "between economy ticks",
+        "value_id": "2 detik",
+        "label_id": "jeda tiap putaran ekonomi"
+      }
+    ]
   },
   {
     "slug": "lazy-builder",
+    "featured": true,
     "title": "Lazy Builder",
-    "tagline": "A Figma-like canvas and Notion-like docs that export real React code",
-    "tagline_id": "Kanvas seperti Figma dan dokumen seperti Notion yang diekspor jadi kode React sungguhan",
-    "summary": "Design tools and code live in separate worlds, and every handoff loses context. Lazy Builder puts an infinite canvas and a rich-text editor in one shared workspace, links them both ways, and exports a runnable React + Vite project. Teams edit together live, with owner, editor and viewer roles.",
-    "summary_id": "Alat desain dan kode hidup di dunia terpisah, dan setiap serah terima kehilangan konteks. Lazy Builder menaruh kanvas tak terbatas dan editor teks dalam satu workspace bersama, menghubungkan keduanya dua arah, dan mengekspor proyek React + Vite yang siap dijalankan. Tim bisa mengedit bersama secara langsung, dengan peran owner, editor, dan viewer.",
+    "tagline": "Draw it on a canvas, export it as React",
+    "tagline_id": "Gambar di kanvas, ekspor jadi React",
+    "summary": "You design on an infinite canvas and write in a rich-text editor, and the two stay linked in both directions. When the page looks right, Lazy Builder exports a React + Vite project you can run. Teams edit together live, with owner, editor and viewer roles.",
+    "summary_id": "Kamu mendesain di kanvas tak terbatas dan menulis di editor teks, dan keduanya terhubung dua arah. Kalau halamannya sudah pas, Lazy Builder mengekspor proyek React + Vite yang bisa dijalankan. Tim bisa mengedit bareng secara langsung, dengan peran owner, editor, dan viewer.",
     "year": "2026",
-    "status": "Working prototype · multiplayer",
+    "status": "Working prototype, multiplayer",
+    "status_id": "Prototipe yang jalan, multipemain",
     "stack": [
       "React 19",
       "TypeScript",
@@ -58,6 +83,7 @@
     "repo": "https://github.com/leutenantKiya/lazy_builder",
     "demo": null,
     "role": "Solo project",
+    "role_id": "Proyek solo",
     "preview": "/lazybuilder-canvas.webp",
     "files": [
       {
@@ -80,17 +106,78 @@
       "/lazybuilder-canvas.webp",
       "/lazybuilder-doc.webp",
       "/lazybuilder-login.webp"
+    ],
+    "mine": "My part: all of it, from the canvas to the code export.",
+    "mine_id": "Bagianku: semuanya, dari kanvas sampai ekspor kode."
+  },
+  {
+    "slug": "justpush",
+    "featured": true,
+    "title": "JustPush",
+    "tagline": "Point it at a backend, get its API live behind Kong",
+    "tagline_id": "Arahkan ke sebuah backend, API-nya langsung aktif di balik Kong",
+    "summary": "Putting an API behind a gateway usually means finding every route by hand and typing it in. JustPush reads a repo or a ZIP, finds the endpoints, has Gemini write an OpenAPI spec that avoids routes already taken, and registers them in Kong with an API key.",
+    "summary_id": "Memasang API di balik gateway biasanya berarti mencari tiap route secara manual lalu mengetiknya. JustPush membaca repo atau ZIP, menemukan endpoint-nya, meminta Gemini menulis spesifikasi OpenAPI yang menghindari route yang sudah terpakai, lalu mendaftarkannya ke Kong dengan API key.",
+    "year": "2025",
+    "status": "Working prototype",
+    "status_id": "Prototipe yang jalan",
+    "stack": [
+      "TypeScript",
+      "Backstage",
+      "Kong",
+      "Gemini",
+      "PostgreSQL"
+    ],
+    "repo": "https://github.com/leutenantKiya/JustPush-Refactory",
+    "demo": null,
+    "role": "3-person team, 2-day build",
+    "role_id": "Tim tiga orang, dibangun dalam 2 hari",
+    "preview": "/justpush.png",
+    "files": [
+      {
+        "name": "ImporterComponent.tsx",
+        "kind": "React",
+        "size": "37 KB"
+      },
+      {
+        "name": "KongService.ts",
+        "kind": "Kong Admin API",
+        "size": "11 KB"
+      },
+      {
+        "name": "GeminiAnalyzeService.ts",
+        "kind": "Gemini",
+        "size": "9 KB"
+      }
+    ],
+    "mine": "My part: the architecture and the AI integration.",
+    "mine_id": "Bagianku: arsitektur dan integrasi AI.",
+    "facts": [
+      {
+        "value": "3rd place",
+        "label": "Refactory Hackathon, December 2025",
+        "value_id": "Juara 3",
+        "label_id": "Refactory Hackathon, Desember 2025"
+      },
+      {
+        "value": "2 days",
+        "label": "with a team of three",
+        "value_id": "2 hari",
+        "label_id": "bersama tim tiga orang"
+      }
     ]
   },
   {
     "slug": "nutrify",
+    "featured": true,
     "title": "Nutrify",
-    "tagline": "Point a camera at food, get calories, macros, and a verdict",
-    "tagline_id": "Arahkan kamera ke makanan, dapatkan estimasi kalori, makro, dan analisis",
-    "summary": "Logging food by hand is why diet apps fail. Nutrify identifies a meal from a photo, estimates the portion, computes calories and macros, and says whether it fits your goal, cut, bulk, or maintain.",
-    "summary_id": "Pencatatan makanan secara manual membuat aplikasi diet sering ditinggalkan. Nutrify mengenali hidangan dari foto, mengestimasi porsi, menghitung kalori & makro, serta memberi saran sesuai target nutrisi Anda.",
+    "tagline": "Photograph a meal, get its calories and macros",
+    "tagline_id": "Foto makananmu, dapatkan kalori dan makronya",
+    "summary": "Nutrify identifies a meal from a photo, estimates the portion, and works out the calories and macros. Then it tells you whether the meal fits your goal to cut, bulk or maintain.",
+    "summary_id": "Nutrify mengenali makanan dari foto, mengestimasi porsinya, lalu menghitung kalori dan makronya. Setelah itu ia memberi tahu apakah makanan itu cocok dengan targetmu: cut, bulk, atau maintain.",
     "year": "2026",
-    "status": "Functional ML pipeline",
+    "status": "Working ML pipeline",
+    "status_id": "Pipeline ML yang jalan",
     "stack": [
       "Flutter",
       "FastAPI",
@@ -100,6 +187,7 @@
     "repo": "https://github.com/leutenantKiya/Nutrify-Food-Recognition-And-Daily-Food-Scheduler",
     "demo": null,
     "role": "University team project",
+    "role_id": "Proyek tim kampus",
     "preview": "/nutrify.png",
     "video": "https://www.youtube.com/embed/wYNaFmtoohQ?si=8Qwdrf_caLgc57WZ",
     "files": [
@@ -118,17 +206,21 @@
         "kind": "Flutter",
         "size": "63 KB"
       }
-    ]
+    ],
+    "mine": "Built with a university team, from the model pipeline to the Flutter app.",
+    "mine_id": "Dibangun bersama tim kampus, dari pipeline model sampai aplikasi Flutter."
   },
   {
     "slug": "aily",
+    "featured": true,
     "title": "AILY",
-    "tagline": "Intent-routed chatbot service for e-commerce",
-    "tagline_id": "Layanan chatbot e-commerce dengan perutean niat otomatis",
-    "summary": "Most store questions are routine, but answering them still takes staff. AILY parses natural-language messages and routes them to one of eleven handlers, search, cart, checkout, tracking, automatically.",
-    "summary_id": "Sebagian besar pertanyaan toko bersifat rutin. AILY menganalisis pesan bahasa alami pengguna dan mengarahkannya ke salah satu dari 11 handler otomatis, pencarian, keranjang, pembayaran, hingga lacak pesanan.",
+    "tagline": "A store chatbot that sends each message to the right one of eleven handlers",
+    "tagline_id": "Chatbot toko yang mengirim tiap pesan ke satu dari sebelas handler yang tepat",
+    "summary": "AILY reads a customer's message, works out what they want, and passes it to one of eleven handlers, such as search, cart, checkout or order tracking.",
+    "summary_id": "AILY membaca pesan pelanggan, menangkap maksudnya, lalu meneruskannya ke salah satu dari sebelas handler, misalnya pencarian, keranjang, pembayaran, atau lacak pesanan.",
     "year": "2026",
-    "status": "Team project · architecture-focused",
+    "status": "Focused on the architecture",
+    "status_id": "Fokus pada arsitektur",
     "stack": [
       "Python",
       "FastAPI",
@@ -139,13 +231,14 @@
     "repo": "https://github.com/leutenantKiya/AILY-Ecommerce-chatbotService",
     "demo": null,
     "role": "University team project",
-    "preview": "/AILY1.png",
+    "role_id": "Proyek tim kampus",
+    "preview": "/AILY4.png",
     "previews": [
-      "/AILY1.png",
-      "/AILY2.png",
-      "/AILY3.png",
       "/AILY4.png",
-      "/AILY5.png"
+      "/AILY5.png",
+      "/AILY3.png",
+      "/AILY2.png",
+      "/AILY1.png"
     ],
     "files": [
       {
@@ -163,44 +256,8 @@
         "kind": "JavaFX",
         "size": "44 KB"
       }
-    ]
-  },
-  {
-    "slug": "justpush",
-    "title": "JustPush",
-    "tagline": "Point it at a backend, get its API live behind Kong",
-    "tagline_id": "Arahkan ke sebuah backend, API-nya langsung tayang di balik Kong",
-    "summary": "Putting a backend behind an API gateway usually means finding every route by hand and typing each one in without clashing with what is already there. JustPush reads a repo or a ZIP, finds the endpoints, has Gemini write an OpenAPI spec with clean paths that avoid existing routes, and registers them in Kong with an API key.",
-    "summary_id": "Memasang backend di balik API gateway biasanya berarti mencari setiap route secara manual lalu mengetiknya satu per satu tanpa bentrok dengan yang sudah ada. JustPush membaca repo atau ZIP, menemukan endpoint-nya, meminta Gemini menulis spesifikasi OpenAPI dengan path rapi yang menghindari route yang sudah ada, lalu mendaftarkannya ke Kong lengkap dengan API key.",
-    "year": "2025",
-    "status": "Working prototype",
-    "stack": [
-      "TypeScript",
-      "Backstage",
-      "Kong",
-      "Gemini",
-      "PostgreSQL"
     ],
-    "repo": "https://github.com/leutenantKiya/JustPush-Refactory",
-    "demo": null,
-    "role": "3-person team · 2-day build",
-    "preview": "/justpush.png",
-    "files": [
-      {
-        "name": "ImporterComponent.tsx",
-        "kind": "React",
-        "size": "37 KB"
-      },
-      {
-        "name": "KongService.ts",
-        "kind": "Kong Admin API",
-        "size": "11 KB"
-      },
-      {
-        "name": "GeminiAnalyzeService.ts",
-        "kind": "Gemini",
-        "size": "9 KB"
-      }
-    ]
+    "mine": "Built with a university team: a FastAPI service behind a JavaFX store.",
+    "mine_id": "Dibangun bersama tim kampus: layanan FastAPI di balik toko JavaFX."
   }
 ]

@@ -10,7 +10,7 @@ export const metadata = {
 <CaseStudy slug="genesis-town">
 
 <En>
-**In ten seconds:** Genesis Town is a multiplayer market town that runs in the browser.
+Genesis Town is a multiplayer market town that runs in the browser.
 Players gather, craft and trade with four AI merchants who set their own prices, while
 five townsfolk fish, cook, eat and shop on their own. Friends trade face to face and build
 floating islands together. The economy settles on NEAR, but the game never says NEAR,
@@ -31,8 +31,8 @@ economy is decoration: prices never move, and nobody in the world needs anything
 <Room title="Solution">
 
 
-Make the economy the game, fill the town with people who use it, and keep the chain out
-of sight:
+The economy is the game, the town is full of people who depend on it, and the chain stays
+out of sight:
 
 - **Merchants that price for themselves.** Each one prices an item from its base price,
   its stock and recent demand. A price moves at most 10% per game hour, stays between a
@@ -68,8 +68,8 @@ gas                               → paid by a relayer, never by the player
   receives each day's net changes in one transaction, with the Merkle root of the
   published ledger so anyone can check it.
 - **Hide the chain completely.** No wallet, testnet or gas wording anywhere in the game,
-  and gifts go to a player's name instead of an account id. The chain is how the books
-  are kept, not something players have to learn.
+  and gifts go to a player's name instead of an account id. The chain keeps the books, and
+  players never have to learn what it is.
 - **A bounded money supply.** New coins come only from townsfolk buying finished goods,
   capped per day. Rent and crafting fees go to the town treasury, which in turn funds the
   townsfolk, and a 5% fee on player-market sales is burned.
@@ -96,7 +96,7 @@ the design docs, a 30-day economy simulation report and a threat model.
 </En>
 
 <Id>
-**Dalam sepuluh detik:** Genesis Town adalah kota pasar multipemain yang berjalan di
+Genesis Town adalah kota pasar multipemain yang berjalan di
 browser. Pemain mengumpulkan bahan, membuat barang, dan berdagang dengan empat pedagang
 AI yang menentukan harga sendiri, sementara lima warga memancing, memasak, makan, dan
 berbelanja sendiri. Teman bisa berdagang langsung dan membangun pulau melayang bersama.
@@ -119,8 +119,8 @@ penghuni dunia yang butuh apa pun.
 <Room title="Solusi">
 
 
-Jadikan ekonomi sebagai permainannya, isi kotanya dengan penghuni yang memakainya, dan
-sembunyikan blockchain-nya:
+Ekonominya adalah permainannya, kotanya penuh penghuni yang bergantung padanya, dan
+blockchain-nya tidak kelihatan:
 
 - **Pedagang yang menentukan harga sendiri.** Tiap pedagang menghitung harga dari harga
   dasar, stoknya, dan permintaan terbaru. Harga bergerak paling banyak 10% per jam game,
@@ -153,15 +153,15 @@ gas                                      → dibayar relayer, bukan pemain
 
 </Room>
 
-<Room title="Keputusan & Kompromi">
+<Room title="Keputusan dan kompromi">
 
 
 - **Settlement sekali sehari, bukan tiap aksi.** Mengumpulkan dan membuat barang tetap
   instan. Blockchain menerima perubahan bersih tiap hari dalam satu transaksi, beserta
   Merkle root dari ledger yang dipublikasikan agar siapa pun bisa memeriksanya.
 - **Sembunyikan blockchain sepenuhnya.** Tidak ada kata dompet, testnet, atau gas di dalam
-  game, dan hadiah dikirim ke nama pemain, bukan ke id akun. Blockchain adalah cara
-  pembukuannya dijaga, bukan hal yang harus dipelajari pemain.
+  game, dan hadiah dikirim ke nama pemain, bukan ke id akun. Blockchain yang mengurus
+  pembukuannya, dan pemain tidak perlu tahu apa itu.
 - **Jumlah uang yang terbatas.** Koin baru hanya muncul dari warga yang membeli barang
   jadi, dibatasi per hari. Sewa dan biaya membuat barang masuk ke kas kota, yang lalu
   membiayai warga, dan biaya 5% di pasar pemain dibakar.

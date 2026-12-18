@@ -18,7 +18,7 @@ function SnowmanModel({ onPoke }: { onPoke: () => void }) {
   const arm = useRef<THREE.Group>(null);
   const pointer = useRef({ x: 0, y: 0 });
 
-  // Track the cursor across the whole page, not just this small canvas.
+  // Track the cursor over the whole page, not only over this small canvas.
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
       pointer.current.x = (e.clientX / window.innerWidth) * 2 - 1;

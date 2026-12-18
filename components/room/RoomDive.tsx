@@ -14,21 +14,22 @@ const RoomScene = dynamic(() => import("./RoomScene"), { ssr: false });
 const COPY = {
   en: {
     title: "Where it gets built",
-    line: "My desk in Yogyakarta. Keep scrolling to go through the screen and into the work.",
+    line: "This is my desk in Yogyakarta.",
     hint: "Play the piano, click the lamp, or open the poster.",
+    cues: { poster: "Open Genesis Town", lamp: "Switch the light", monitor: "Back to the projects", piano: "Play" },
   },
   id: {
     title: "Tempat semuanya dibuat",
-    line: "Meja kerjaku di Yogyakarta. Terus gulir untuk masuk lewat layar ke karya-karyaku.",
+    line: "Ini meja kerjaku di Yogyakarta.",
     hint: "Mainkan pianonya, klik lampunya, atau buka posternya.",
+    cues: { poster: "Buka Genesis Town", lamp: "Nyalakan atau matikan", monitor: "Kembali ke proyek", piano: "Mainkan" },
   },
 };
 
 /**
- * The scroll scene between the hero and the projects: Kiya's room in three.js (RoomScene). The stage
- * pins for a few screens while the camera flies from the whole room into the monitor, whose screen
- * then fades into the page so the projects section reads as what was on it. Under reduced motion the
- * stage does not pin and the camera holds one view.
+ * Kiya's room in three.js (RoomScene), after the part about Kiya. The stage pins for half a screen while the
+ * camera goes from the whole room up to the monitor, which shows the projects. Under reduced motion it does
+ * not pin and the camera holds one view.
  */
 export function RoomDive() {
   const { lang } = useLanguage();
@@ -81,7 +82,12 @@ export function RoomDive() {
     if (!el) return;
     const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "100% 0px" });
     io.observe(el);
-    return () => io.disconnect();
+    // Otherwise build it while the visitor is still reading the hero, not in the middle of their scroll.
+    const early = window.setTimeout(() => setNear(true), 4500);
+    return () => {
+      io.disconnect();
+      window.clearTimeout(early);
+    };
   }, []);
 
   useEffect(() => {
@@ -116,7 +122,7 @@ export function RoomDive() {
 
   const screens = useMemo(
     () =>
-      getProjects(lang).flatMap((project) => {
+      getProjects(lang).filter((p) => p.featured).flatMap((project) => {
         const image = Array.isArray(project.preview) ? project.preview[0] : project.preview;
         return image ? [{ title: project.title, image }] : [];
       }),
@@ -127,20 +133,21 @@ export function RoomDive() {
     () => ({
       onPoster: () => router.push("/work/genesis-town"),
       onLamp: () => setTheme(resolvedTheme === "dark" ? "light" : "dark"),
+      cues: copy.cues,
       onMonitor: () => document.getElementById("work")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" }),
     }),
-    [router, setTheme, resolvedTheme, reducedMotion],
+    [router, setTheme, resolvedTheme, reducedMotion, copy],
   );
 
-  const textOut = Math.min(1, Math.max(0, (p - 0.18) / 0.17));
-  const screenIn = Math.min(1, Math.max(0, (p - 0.86) / 0.12));
+  const textOut = Math.min(1, Math.max(0, (p - 0.25) / 0.25));
 
   return (
     <section
       ref={section}
       id="room"
       aria-labelledby="room-title"
-      className={reducedMotion ? "relative h-[90svh]" : "relative h-[220svh] md:h-[320svh]"}
+      data-act="missions"
+      className={`z-10 ${reducedMotion ? "relative h-[90svh]" : "relative h-[155svh]"}`}
     >
       <div ref={stage} className="sticky top-0 h-svh overflow-hidden">
         {webgl && near && (
@@ -158,20 +165,15 @@ export function RoomDive() {
         )}
 
         <div
-          className="pointer-events-none absolute inset-x-0 top-24 mx-auto max-w-[1040px] px-5 lg:px-12"
+          className="pointer-events-none absolute inset-x-0 top-[88px] mx-auto lg:top-28 max-w-[1440px] px-5 sm:px-8 lg:px-12"
           style={{ opacity: 1 - textOut, transform: `translateY(${textOut * -24}px)` }}
         >
-          <div ref={textBlock} className="w-fit max-w-xl">
-          <h2 id="room-title" className="text-4xl font-semibold tracking-tight text-text [text-wrap:balance] sm:text-5xl">
-            {copy.title}
-          </h2>
-          <p className="mt-4 max-w-md text-base text-text sm:text-lg">{copy.line}</p>
-          {webgl && <p className="mt-3 max-w-md text-sm text-text-2">{copy.hint}</p>}
+          <div ref={textBlock} className="w-fit max-w-[420px] text-white">
+            <h2 id="room-title" className="text-[clamp(2.1rem,4.1vw,3.75rem)] leading-[1.02] [text-wrap:balance]">{copy.title}</h2>
+            <p className="hint !text-white">{copy.line} {webgl && copy.hint}</p>
           </div>
         </div>
 
-        {/* The screen fills the view, then becomes the page the projects sit on. */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-bg" style={{ opacity: screenIn }} />
       </div>
     </section>
   );

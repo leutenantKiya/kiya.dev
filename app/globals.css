@@ -6,15 +6,6 @@
 @plugin "@tailwindcss/typography";
 
 :root {
-  --bg: #0a0a0b;
-  --surface: #111113;
-  --surface-2: #1a1a1d;
-  --text: #ededef;
-  --text-2: #9e9ea6;
-  --line: #26262b;
-  --accent: oklch(0.97 0 0);
-  --accent-muted: #166534;
-  color-scheme: dark;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -48,79 +39,68 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-:root[data-theme="light"],
+/* Day: cloud white and a grey-blue step, navy ink. Gold is the only accent, the way the canopy is the
+   only warm thing on the aircraft: the main button, and where you are. */
+:root,
 html[data-theme="light"],
 html.light {
-  --bg: #f8fafc;
+  --bg: #f6f9fd;
   --surface: #ffffff;
-  --surface-2: #f1f5f9;
-  --text: #0f172a;
-  --text-2: #64748b;
-  --line: #e2e8f0;
-  --accent: #16a34a;
-  --accent-muted: #dcfce7;
+  --surface-2: #e6eef8;
+  --text: #0e1a3a;
+  --text-2: #46547a;
+  --line: #cfdcec;
+  --accent: #0e1a3a;
+  --accent-muted: #dbe6f4;
+  --accent-foreground: #ffffff;
   color-scheme: light;
-}
 
-:root[data-theme="dark"],
-html[data-theme="dark"],
-html.dark {
-  --bg: #0a0a0b;
-  --surface: #111113;
-  --surface-2: #1a1a1d;
-  --text: #ededef;
-  --text-2: #9e9ea6;
-  --line: #26262b;
-  --accent: #4ade80;
-  --accent-muted: #166534;
-  color-scheme: dark;
-}
-
-/* Holiday palette: only used by the seasonal components, the base theme stays as is. */
-:root {
-  --xmas-red: #ef4444;
-  --xmas-gold: #fbbf24;
-  --xmas-green: #4ade80;
-  --snow: rgb(255 255 255 / 0.75);
-}
-
-html[data-theme="light"] {
+  --ink: #0e1a3a;
+  --paper: #ffffff;
+  --sun: #ffc83d;
+  --sky-a: #1b74ee;
+  --sky-b: #62b4ff;
+  --sky-c: #e3f2ff;
   --xmas-red: #dc2626;
   --xmas-gold: #d97706;
   --xmas-green: #16a34a;
-  --snow: rgb(148 163 184 / 0.7);
+  --snow: rgb(255 255 255 / 0.9);
 }
 
-/* Holiday season: a 90s living room. Velvet red, old gold, cream, warm near-black. */
-html[data-season="christmas"][data-theme="dark"] {
-  --bg: #12070a;
-  --surface: #1c0c10;
-  --surface-2: #2a1217;
-  --text: #f6ead6;
-  --text-2: #c4a493;
-  --line: #3a1a20;
-  --accent: #ff5a5f;
-  --accent-muted: #5c1620;
-  --xmas-red: #ff4757;
-  --xmas-gold: #e8b85a;
-  --xmas-green: #3fae63;
-  --snow: rgb(255 244 228 / 0.8);
+/* Night: deep navy, low contrast. */
+:root[data-theme="dark"],
+html[data-theme="dark"],
+html.dark {
+  --bg: #0a1230;
+  --surface: #131e47;
+  --surface-2: #1a2754;
+  --text: #eef3fc;
+  --text-2: #a9b7d9;
+  --line: #2a3a6e;
+  --accent: #ffc83d;
+  --accent-muted: #3a3520;
+  --accent-foreground: #0e1a3a;
+  color-scheme: dark;
+  --sky-a: #050a1f;
+  --sky-b: #0e1c4a;
+  --sky-c: #2a3f7c;
+  --xmas-red: #ef4444;
+  --xmas-gold: #fbbf24;
+  --xmas-green: #4ade80;
 }
 
-html[data-season="christmas"][data-theme="light"] {
-  --bg: #f6eddc;
-  --surface: #fffaf0;
-  --surface-2: #f0e2c8;
-  --text: #2a0f12;
-  --text-2: #7a4a43;
-  --line: #e2cdb0;
-  --accent: #b3132b;
-  --accent-muted: #f6d5d0;
-  --xmas-red: #b3132b;
-  --xmas-gold: #a87a1c;
-  --xmas-green: #1f4d2b;
-  --snow: rgb(179 19 43 / 0.25);
-}
+/* Each section owns one flat field. Components only read the tokens, so anything placed on a field
+   takes its colours. */
+.field { background-color: var(--bg); color: var(--text); overflow-x: clip; }
+.field-air { --bg: #e6eef8; --surface-2: #d8e4f2; --line: #bccde3; }
+html[data-theme="dark"] .field-air { --bg: #101a40; --surface-2: #1c2a5a; --line: #2f4079; }
+/* The stretch of sky the flight path crosses: it ends in the colour the last scene begins with. */
+.field-sky { --bg: #2163c9; --text: #ffffff; --text-2: #dbe8ff; --edge: #1a4fae; background-image: linear-gradient(var(--bg), var(--edge)); }
+html[data-theme="dark"] .field-sky { --bg: #0e1c4a; --text-2: #b9c8ea; --edge: #060c26; }
+/* A field and the window next to it have no hard edge between them: the field's colour thins out over the sky. */
+.field::before, .field::after { content: ""; position: absolute; inset-inline: 0; pointer-events: none; }
+.field::before { bottom: 100%; height: 15svh; background: linear-gradient(to top, var(--bg), color-mix(in srgb, var(--bg) 62%, transparent) 34%, color-mix(in srgb, var(--bg) 20%, transparent) 68%, transparent); }
+.field::after { top: 100%; height: 9svh; background: linear-gradient(to bottom, var(--edge, var(--bg)), color-mix(in srgb, var(--edge, var(--bg)) 62%, transparent) 34%, color-mix(in srgb, var(--edge, var(--bg)) 20%, transparent) 68%, transparent); }
 
 button,
 a,
@@ -137,14 +117,24 @@ a,
   --color-line: var(--line);
   --color-accent: var(--accent);
 
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-serif: var(--font-fraunces), Georgia, serif;
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-sun: var(--sun);
+
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
 
-h1, h2, h3, .hero-name-row, .hero-greeting {
-  font-family: var(--font-serif);
+/* One family: Archivo, a little wide and light enough to be quiet. Only the name in the sky is heavy. */
+h1, h2, h3, .wide {
+  font-stretch: 112%;
+  font-weight: 480;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
 }
+/* The line under a section's heading: what this part is, or what can be done in it. */
+.hint { margin-top: 1rem; max-width: 46ch; font-size: 1.125rem; line-height: 1.45; color: var(--text-2); }
+@media (min-width: 1024px) { .hint { font-size: 1.25rem; } }
 
 html {
   scroll-behavior: smooth;
@@ -173,7 +163,7 @@ body {
   transition: background-color 200ms ease, color 200ms ease;
 }
 
-/* Single entrance stagger on load — sections rise in sequence (plan §5 motion budget) */
+/* A short rise for things that appear on load. */
 @keyframes rise {
   from {
     opacity: 0;
@@ -190,122 +180,77 @@ body {
   animation: rise 400ms ease both;
 }
 
-/* Hero scenery: a snapshot of the 3D valley until the live canvas has drawn its first frame.
-   Only the snapshot for the current theme is displayed, so only that one image downloads.
-   background-size: cover matches the 3D camera, whose vertical field of view is fixed. */
-.valley-shot {
-  position: absolute;
-  inset: 0;
-  background-size: cover;
-  background-position: center;
+/* The fixed sky behind the home page (components/flight). FlightStage moves the three colours. */
+.flight-sky {
+  height: 100lvh;
+  background: linear-gradient(var(--sky-a), var(--sky-b) 54%, var(--sky-c));
 }
-.valley-day { background-image: url("/hero/valley-day.webp"); }
-.valley-night { background-image: url("/hero/valley-night.webp"); display: none; }
-html[data-season="christmas"] .valley-day { background-image: url("/hero/valley-day-snow.webp"); }
-html[data-season="christmas"] .valley-night { background-image: url("/hero/valley-night-snow.webp"); }
-html[data-theme="dark"] .valley-day { display: none; }
-html[data-theme="dark"] .valley-night { display: block; }
-/* Portrait screens: the 3D scene pulls the sun and moon toward the middle there, so they get their
-   own snapshots, captured at a phone's shape. */
-@media (max-aspect-ratio: 1/1) {
-  .valley-day { background-image: url("/hero/valley-day-tall.webp"); }
-  .valley-night { background-image: url("/hero/valley-night-tall.webp"); }
-  html[data-season="christmas"] .valley-day { background-image: url("/hero/valley-day-snow-tall.webp"); }
-  html[data-season="christmas"] .valley-night { background-image: url("/hero/valley-night-snow-tall.webp"); }
-}
-
-/* Hero layers: the name sits at half the portrait's height, so the head and shoulders cover its lower half.
-   --ph mirrors the portrait's height classes in Hero.tsx. */
-.hero-layers {
-  --ph: 38vh;
-  /* phones: too narrow to split around the head, so the whole name sits just above it */
-  --name-at: 1.03;
-  --name-x: 50%;
-  --name-gap: 0.05em;
-  --name-size: 17vw;
-}
-
-@media (min-width: 640px) {
-  .hero-layers {
-    --ph: 52vh;
-    /* the halves sit level with the head, the gap as wide as the head */
-    --name-at: 0.66;
-    --name-gap: calc(var(--ph) * 0.42);
-    --name-size: 21vw;
+/* The hero before its first 3D frame, and for good on machines without WebGL. */
+.flight-still { background: url(/flight/hero-wide-light.webp) center / cover no-repeat; }
+html[data-theme="dark"] .flight-still { background-image: url(/flight/hero-wide-dark.webp); }
+@media (max-aspect-ratio: 95/100) {
+  /* On a phone the picture is fitted to the words exactly as the scene is (tallFit in components/flight/store.ts).
+     It shows 190 by 300 units of the scene, and the words begin 170 units down. */
+  .flight-still {
+    --top: var(--words, calc(100svh - 318px));
+    --unit: min(1vw, max(150px, var(--top) - 84px) / 86);
+    background: url(/flight/hero-tall-light.webp) calc(50vw - 95 * var(--unit)) calc(var(--top) - 170 * var(--unit)) / calc(190 * var(--unit)) calc(300 * var(--unit)) no-repeat;
   }
+  html[data-theme="dark"] .flight-still { background-image: url(/flight/hero-tall-dark.webp); }
 }
 
-@media (min-width: 768px) {
-  .hero-layers {
-    --ph: 56vh;
-  }
-}
+.flight-still-hangar { background: url(/flight/hangar.webp) right center / auto 70% no-repeat; }
+@media (max-aspect-ratio: 95/100) { .flight-still-hangar { background-position: center 14%; background-size: 100% auto; } }
+html[data-flight="off"] #room { display: none; }
 
-@media (min-width: 1024px) {
-  .hero-layers {
-    --ph: min(60vh, 680px);
-  }
-}
+/* The navbar: hung from the top edge, its ends cut at the sweep of the wing, with the pale edge the aircraft
+   has on every panel. The flown part of its flight path is a contrail, fading towards where it started. */
+.nav { --slant: 22px; --nav-shape: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, var(--slant) 100%); }
+@media (min-width: 1024px) { .nav { --slant: 30px; } }
+.nav-edge { background: #c3d1e6; clip-path: var(--nav-shape); }
+.nav-skin { inset: 0 3px 2px; background: var(--ink); clip-path: var(--nav-shape); }
+html[data-theme="dark"] .nav-edge { background: #6d82b8; }
+html[data-theme="dark"] .nav-skin { background: #16224f; }
+.nav-portrait { width: 84px; margin-left: 3px; padding-bottom: 2px; background: #4b9cf2; background-clip: content-box; clip-path: polygon(0 0, calc(100% - var(--slant)) 0, 100% 100%, var(--slant) 100%); }
+@media (min-width: 1024px) { .nav-portrait { width: 98px; } }
+.nav-trail { border-radius: 4px; background: linear-gradient(90deg, rgb(255 255 255 / 0.12), #fff); }
+.nav-menu { animation: nav-drop 360ms var(--ease-cine); }
+@keyframes nav-drop { from { opacity: 0; translate: 0 -24px; } }
 
-.hero-name {
-  /* centred on the screen, over the portrait */
-  left: var(--name-x);
-  translate: -50% 0;
-  bottom: calc(var(--ph) * var(--name-at));
+/* Cut corners, at the angle the F-22 repeats on every edge. Used for panels, cards and buttons. */
+.cut {
+  --cut: 22px;
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
 }
+.cut-sm { --cut: 11px; }
 
-.hero-name-row {
-  display: flex;
-  gap: var(--name-gap);
-  white-space: nowrap;
-  font-size: clamp(3.5rem, var(--name-size), 20rem);
-  font-weight: 800;
-  line-height: 0.8;
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
+.btn {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0 1.6rem;
+  font-size: 1rem;
+  font-weight: 600;
+  font-stretch: 104%;
+  transition: background-color 180ms ease, color 180ms ease, transform 220ms var(--ease-cine);
 }
+.btn:active { transform: scale(0.97); }
+.btn-ink { background: var(--ink); color: #fff; }
+.btn-ink:hover { background: #26386e; }
+.btn-sun { background: var(--sun); color: var(--ink); }
+.btn-sun:hover { background: #ffd978; }
+.btn-paper { background: #fff; color: var(--ink); }
+.btn-paper:hover { background: #dbe6f4; }
+.btn:focus-visible, .cut:focus-visible { outline: 3px solid currentColor; outline-offset: -7px; }
 
-.hero-half {
-  will-change: translate, opacity;
-  opacity: calc(1 - var(--hp, 0) * 1.1);
-}
-
-.hero-half-left {
-  translate: calc(var(--hp, 0) * -32vw) 0;
-}
-
-.hero-half-right {
-  translate: calc(var(--hp, 0) * 32vw) 0;
-}
-
-/* The photo is cropped at the waist: it stays planted on the ground and its bottom edge fades out,
-   so the cut never shows, however far the hero has scrolled. */
-.hero-portrait {
-  -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 16%);
-  mask-image: linear-gradient(to top, transparent 0%, #000 16%);
-}
-
-.hero-name-reflect {
-  display: none;
-  transform: scaleY(-1);
-  opacity: 0.35;
-  filter: blur(2px);
-  /* fades out within a third of its height, before it reaches the intro text */
-  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 32%);
-  mask-image: linear-gradient(to top, #000 0%, transparent 32%);
-  user-select: none;
-}
-
-html[data-season="christmas"] .hero-name-reflect {
-  display: block;
-}
-
-/* One motion language for the page: sections, folders and page transitions share this curve. */
+/* The page's one easing curve: section reveals and page transitions both use it. */
 :root {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Motion: one calm, cinematic rhythm for the whole page. Long ease-out, small distances, soft focus.
+/* Reveals use a long ease-out over small distances, with a little blur.
    Content is only hidden once JavaScript is running (html.js, set in layout.tsx), so a failed script
    never leaves a section invisible. Reduced motion shows everything at once. */
 :root {
@@ -361,19 +306,6 @@ html.js .reveal-grid > :nth-child(4) { transition-delay: 780ms; }
 html.js .reveal-grid > :nth-child(5) { transition-delay: 880ms; }
 html.js .reveal-grid > :nth-child(n + 6) { transition-delay: 960ms; }
 
-/* Titles drift a little slower than the page as it scrolls, where the browser supports scroll timelines. */
-@supports (animation-timeline: view()) {
-  @keyframes title-drift {
-    from { transform: translateY(36px); }
-    to { transform: translateY(-36px); }
-  }
-  .section-title {
-    animation: title-drift linear both;
-    animation-timeline: view();
-    animation-range: entry 0% exit 100%;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   html.js .reveal .title-word > span,
   html.js .reveal > :not(h2) > *,
@@ -383,10 +315,165 @@ html.js .reveal-grid > :nth-child(n + 6) { transition-delay: 960ms; }
     filter: none;
     transition: none;
   }
-  .section-title { animation: none; }
 }
 
-/* Folder to case study: the shared folder and screenshot morph; the rest of the page crossfades. */
+/* The squadron ID: a card in perspective, with the portrait standing in front of it. */
+.id-stage { perspective: 1100px; }
+.id-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 4deg)) rotateY(var(--ry, -9deg));
+  transition: transform 500ms var(--ease-cine);
+}
+.id-man {
+  position: absolute;
+  right: 6%;
+  bottom: calc(100% - 270px);
+  height: 300px;
+  width: auto;
+  transform: translateZ(46px);
+  transform-origin: 50% 100%;
+  -webkit-mask-image: linear-gradient(#000, #000);
+  object-fit: cover;
+  object-position: top;
+  aspect-ratio: 520 / 640;
+  pointer-events: none;
+}
+
+@media (max-width: 639px) { .id-man { height: 258px; right: 0; } }
+
+/* Medals swing once when they come into view, and when they are pointed at. */
+.medal { transform-origin: 50% 0; transform: rotate(0.001deg); }
+@keyframes medal-swing {
+  0% { transform: rotate(0); } 18% { transform: rotate(7deg); } 40% { transform: rotate(-5deg); }
+  60% { transform: rotate(3deg); } 80% { transform: rotate(-1.4deg); } 100% { transform: rotate(0); }
+}
+.stop[data-flown] .medal { animation: medal-swing 2600ms ease-in-out 200ms both; }
+.stop:hover .medal { animation: medal-swing 2400ms ease-in-out both; }
+
+/* A project's link, laid over its screen in the sky by components/flight/MissionsAct. Its picture only shows
+   on machines that cannot draw the flight. */
+.shot { position: absolute; left: 0; top: 0; visibility: hidden; }
+.shot:not([data-on]) { display: none; }
+.shot img { display: none; }
+html[data-flight="off"] .shot { left: 51%; top: 20%; width: 45%; visibility: visible; }
+html[data-flight="off"] .shot[data-left] { left: 4%; }
+html[data-flight="off"] .shot img { display: block; width: 100%; height: auto; border: 4px solid #f4f8fd; }
+@media (max-aspect-ratio: 95/100) { html[data-flight="off"] .shot { left: 5% !important; top: 22%; width: 90%; } }
+/* the words come once the screen has come to rest, and go as soon as the flight moves on */
+.caption { opacity: 0; visibility: hidden; translate: 0 14px; transition: opacity 260ms ease, translate 500ms var(--ease-cine), visibility 0s 260ms; }
+.caption-on { opacity: 1; visibility: visible; translate: none; transition-delay: 160ms, 160ms, 0s; }
+
+/* The hero's words are gone before the blue reaches them. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    #hero { view-timeline: --hero; }
+    .hero-words { animation: hero-leave linear both; animation-timeline: --hero; animation-range: exit 14% exit 42%; }
+  }
+}
+@keyframes hero-leave { to { opacity: 0; } }
+
+/* The flight path (components/journey/Journey): dashes still to fly, twin contrails behind the jet. */
+html.js .reveal > .journey > * { opacity: 1; translate: none; filter: none; transition: none; }
+.route-ahead { stroke: rgb(255 255 255 / 0.4); stroke-width: 2; stroke-dasharray: 3 11; stroke-linecap: round; }
+.route-trail { stroke: #fff; stroke-width: 4; stroke-linecap: round; opacity: 0.92; }
+html:not(.js) .route, html:not(.js) .route-jet { display: none; }
+.route-jet { position: absolute; left: -42px; top: -42px; width: 84px; height: 84px; background: url(/flight/cursor-jet.webp) 50% 0 / 700% 100% no-repeat; pointer-events: none; will-change: transform; }
+.stop { display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 24px; align-items: center; padding-block: 30px; }
+.stop-mark { width: 84px; height: 84px; }
+.stop-mark:has(.medal) { height: 124px; }
+.stop-round { overflow: hidden; border-radius: 50%; border: 4px solid #f4f8fd; background: #f4f8fd; }
+@media (max-width: 1023px) { .stop:nth-child(even) .stop-mark { translate: 10px 0; } }
+@media (min-width: 1024px) {
+  .stop { grid-template-columns: minmax(0, 1fr) 156px minmax(0, 1fr); column-gap: 44px; padding-block: 34px; }
+  .stop-mark { grid-column: 2; grid-row: 1; width: 156px; height: 156px; translate: -84px 0; }
+  .stop-mark:has(.medal) { height: 208px; }
+  .stop-words { grid-column: 1; grid-row: 1; justify-self: end; max-width: 27rem; text-align: right; translate: -84px 0; }
+  .stop:nth-child(even) .stop-mark { translate: 84px 0; }
+  .stop:nth-child(even) .stop-words { grid-column: 3; justify-self: start; text-align: left; translate: 84px 0; }
+}
+/* The certificates: one row from edge to edge, each whole and in the same white frame as the project screens. */
+.cert-shelf { position: relative; display: flex; align-items: flex-start; gap: clamp(22px, 2.6vw, 40px); width: 100vw; margin-left: calc(50% - 50vw); padding: 26px max(20px, calc(50vw - 672px)) 46px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; cursor: grab; user-select: none; }
+.cert-shelf:active { cursor: grabbing; }
+.cert-shelf::-webkit-scrollbar { display: none; }
+.cert-shelf > li { flex: none; width: min-content; min-width: 190px; will-change: transform; }
+.cert { display: block; width: max-content; border: 4px solid #f4f8fd; background: #f4f8fd; cursor: inherit; transition: translate 420ms var(--ease-cine), box-shadow 420ms ease; }
+.cert img { display: block; width: auto; height: clamp(176px, 17vw, 232px); }
+.cert:hover { translate: 0 -8px; box-shadow: 0 18px 34px rgb(6 18 60 / 0.35); }
+.cert:focus-visible { outline: 3px solid #ffc83d; outline-offset: 4px; }
+.cert-line { position: relative; height: 2px; background: rgb(255 255 255 / 0.28); }
+.cert-line::before { content: ""; position: absolute; inset: 0; background: #fff; transform: scaleX(var(--p, 0)); transform-origin: left; }
+.cert-line svg { position: absolute; top: -11px; left: calc(var(--p, 0) * (100% - 32px)); }
+.cert-view { margin: auto; width: fit-content; max-width: calc(100vw - 32px); max-height: none; border: 0; padding: 0; background: none; color: #fff; overflow: visible; }
+.cert-view::backdrop { background: rgb(8 16 46 / 0.86); }
+.cert-view img { display: block; width: auto; height: auto; max-width: min(1120px, calc(100vw - 32px)); max-height: calc(100svh - 168px); margin-inline: auto; background-size: 100% 100%; }
+.cert-view[open] { animation: cert-in 360ms var(--ease-cine); }
+@keyframes cert-in { from { opacity: 0; translate: 0 18px; } }
+html:has(.cert-view[open]) { overflow: hidden; scrollbar-gutter: stable; }
+@media (prefers-reduced-motion: reduce) { .cert-view[open] { animation: none; } .cert { transition: none; } .cert:hover { translate: none; } }
+html.js .stop-mark { scale: 0.86; opacity: 0.55; transition: scale 900ms var(--ease-cine), opacity 500ms ease; }
+html.js .stop-words { opacity: 0.65; transition: opacity 600ms ease; }
+html.js .stop[data-flown] :is(.stop-mark, .stop-words) { scale: 1; opacity: 1; }
+
+/* The skill in view opens and the one before it closes, in step with the jet turning. */
+.skill-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 520ms var(--ease-cine), opacity 260ms ease; }
+.skill-open { grid-template-rows: 1fr; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .skill-fold { transition: none; } }
+
+/* On a phone these lists move sideways too, one card at a time, with the next one showing at the edge. */
+@media (max-width: 1023px) {
+  .strip {
+    position: relative; /* holds the links' screen-reader labels, which would widen the page otherwise */
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 12px;
+    margin-inline: calc(50% - 50vw);
+    padding-inline: 20px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 20px;
+    scrollbar-width: none;
+  }
+  .strip::-webkit-scrollbar { display: none; }
+  .strip > * { flex: 0 0 min(78vw, 380px); scroll-snap-align: start; }
+}
+
+/* A visitor's note: the sheet folds along its creases into a dart, then leaves for the wall. */
+.note-layer { animation: note-fade 0.2s ease-out; }
+.note-card { animation: note-rise 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes note-fade { from { opacity: 0; } }
+@keyframes note-rise { from { opacity: 0; translate: 0 24px; } }
+@media (prefers-reduced-motion: reduce) { .note-layer, .note-card { animation: none; } }
+.sheet { clip-path: polygon(0 0, 62.5% 0, 100% 0, 100% 50%, 100% 100%, 62.5% 100%, 0 100%, 0 50%); }
+.sheet-go { animation: sheet-go 1.5s both; }
+@keyframes sheet-go {
+  0% { animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  24% { clip-path: polygon(0 0, 62.5% 0, 81% 25%, 100% 50%, 81% 75%, 62.5% 100%, 0 100%, 0 50%); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  50% { clip-path: polygon(0 24%, 34% 32%, 67% 41%, 100% 50%, 67% 59%, 34% 68%, 0 76%, 12% 50%); transform: scale(0.8); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+  60% { transform: translate(-5%, 3%) rotate(-5deg) scale(0.66); clip-path: polygon(0 24%, 34% 32%, 67% 41%, 100% 50%, 67% 59%, 34% 68%, 0 76%, 12% 50%); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6); }
+  100% { transform: translate(130%, -85%) rotate(-24deg) scale(0.3); clip-path: polygon(0 24%, 34% 32%, 67% 41%, 100% 50%, 67% 59%, 34% 68%, 0 76%, 12% 50%); }
+}
+@media (prefers-reduced-motion: reduce) { .sheet-go { animation: none; opacity: 0.3; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html.js .reveal[data-shown] .medal, .medal-card:hover .medal { animation: none; }
+}
+
+/* The case study's way back (CaseStudy.tsx): bottom left, up once the top link has scrolled away. */
+.back-float {
+  position: fixed;
+  left: max(20px, env(safe-area-inset-left));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 40;
+  opacity: 0;
+  translate: 0 14px;
+  pointer-events: none;
+  transition: opacity 240ms ease, translate 420ms var(--ease-cine), background-color 180ms ease, transform 220ms var(--ease-cine);
+}
+.back-float[data-on] { opacity: 1; translate: none; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .back-float { translate: none; } }
+
+/* Home to case study: the project's caption grows into the case study header; the rest crossfades. */
 ::view-transition-group(*) {
   animation-duration: 560ms;
   animation-timing-function: var(--ease-out);
@@ -405,41 +492,6 @@ html.js .reveal-grid > :nth-child(n + 6) { transition-delay: 960ms; }
   }
 }
 
-
-/* Lane colours for the timeline; darker in the light theme so the small labels stay readable. */
-:root {
-  --lane-study: #5b9bd5;
-  --lane-project: #d4a64a;
-}
-html[data-theme="light"] {
-  --lane-study: #2f6aa8;
-  --lane-project: #94650f;
-}
-
-/* A bar takes its lane's colour (--tone): tinted fill, solid left edge, a lift on hover. */
-.exp-bar {
-  border-color: color-mix(in oklab, var(--tone) 35%, var(--color-line));
-  border-left-color: var(--tone);
-  background: color-mix(in oklab, var(--tone) 9%, var(--color-surface));
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms, box-shadow 220ms;
-}
-.exp-bar:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 24px -14px color-mix(in oklab, var(--tone) 70%, transparent);
-}
-.exp-bar.is-active {
-  background: color-mix(in oklab, var(--tone) 20%, var(--color-surface));
-  box-shadow: 0 0 0 2px var(--tone);
-}
-/* still going: the bar runs off the right edge */
-.exp-bar.is-ongoing {
-  border-right-style: dashed;
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .exp-bar:hover { transform: none; }
-}
 
 ::selection {
   background: var(--color-accent);
@@ -573,23 +625,9 @@ html[data-theme="light"] {
   }
 }
 
-/* Hero opening: the valley pushes in from a little darker, then the name, the portrait and the intro
-   arrive in turn. transform/opacity/filter only, so the scroll-driven translate on the same elements
-   (--hp) keeps working underneath. */
-@keyframes hero-push { from { transform: scale(1.08); filter: brightness(0.65); } to { transform: none; filter: none; } }
-@keyframes hero-rise { from { opacity: 0; transform: translateY(28px); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes hero-in-left { from { opacity: 0; transform: translateX(-7vw); filter: blur(14px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes hero-in-right { from { opacity: 0; transform: translateX(7vw); filter: blur(14px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes hero-drop { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
-html.js .hero-scene { animation: hero-push 2600ms var(--ease-cine) both; transform-origin: 50% 70%; }
-html.js .hero-greeting { animation: hero-drop 1100ms var(--ease-cine) 350ms backwards; }
-html.js .hero-name-row .hero-half-left { animation: hero-in-left 1600ms var(--ease-cine) 450ms backwards; }
-html.js .hero-name-row .hero-half-right { animation: hero-in-right 1600ms var(--ease-cine) 450ms backwards; }
-html.js .hero-open-name { animation: hero-rise 1400ms var(--ease-cine) 300ms backwards; }
-html.js .hero-portrait { animation: hero-rise 1500ms var(--ease-cine) 650ms backwards; }
-html.js .hero-open-late { animation: hero-rise 1200ms var(--ease-cine) 1100ms backwards; }
+/* Hero opening: the words arrive in turn over the sky. */
+@keyframes hero-rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+html.js .hero-in { animation: hero-rise 1100ms var(--ease-cine) calc(150ms + var(--i, 0) * 110ms) backwards; }
 @media (prefers-reduced-motion: reduce) {
-  html.js .hero-scene, html.js .hero-greeting, html.js .hero-name-row .hero-half-left,
-  html.js .hero-name-row .hero-half-right, html.js .hero-open-name, html.js .hero-portrait,
-  html.js .hero-open-late { animation: none; }
+  html.js .hero-in { animation: none; }
 }

@@ -10,6 +10,7 @@ export type Experience = {
   summary: string;
   highlights: string[];
   stack: string[];
+  proof?: string;
 };
 
 export const experience: Experience[] = experienceJson as Experience[];
@@ -35,6 +36,7 @@ export function getExperiences(lang: Lang): Experience[] {
           ? (raw.highlights_id as string[])
           : e.highlights,
       stack: e.stack,
+      proof: raw.proof as string | undefined,
     };
   });
 }

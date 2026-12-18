@@ -1,1010 +1,624 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
+import { createPortal } from "react-dom";
 import Matter from "matter-js";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 
-export interface FeedbackCardData {
+type Note = {
   id: string;
   category: "Kritik" | "Saran" | "Apresiasi" | string;
   author: string;
   message: string;
   timestamp: string;
-  drawingDataUrl?: string;
+  drawingDataUrl?: string | null;
+};
+
+interface NoteBody extends Matter.Body {
+  note?: Note;
+  /** Until when a freshly posted note is ringed, so it is easy to spot in the pile. */
+  ringUntil?: number;
 }
 
-interface CustomBody extends Matter.Body {
-  cardData?: FeedbackCardData;
-  /** Timestamp until which this card is ringed, so a freshly posted note is
-   *  easy to spot in the pile. */
-  highlightUntil?: number;
+const KINDS = [
+  { id: "Apresiasi", en: "Praise", idn: "Apresiasi", colour: "#ffc83d" },
+  { id: "Saran", en: "Suggestion", idn: "Saran", colour: "#8cc6ee" },
+  { id: "Kritik", en: "Criticism", idn: "Kritik", colour: "#f3a0b8" },
+];
+const INKS = [
+  { value: "#0e1a3a", en: "Navy", idn: "Biru tua" },
+  { value: "#1b74ee", en: "Blue", idn: "Biru" },
+  { value: "#f0a81c", en: "Gold", idn: "Emas" },
+  { value: "#e5484d", en: "Red", idn: "Merah" },
+  { value: "#22a06b", en: "Green", idn: "Hijau" },
+  { value: "#8b5cf6", en: "Purple", idn: "Ungu" },
+];
+const PENS = [
+  { size: 4, en: "Thin", idn: "Tipis" },
+  { size: 8, en: "Medium", idn: "Sedang" },
+  { size: 16, en: "Thick", idn: "Tebal" },
+];
+const PAPER = "#ffffff", INK = "#0e1a3a", SOFT = "#46547a";
+const PAD_W = 800, PAD_H = 600;
+
+const COPY = {
+  en: {
+    title: "Wall of fame", line: "Everyone who leaves a note gets a place here.", sofar: (n: number) => ` ${n} so far.`,
+    toss: "Toss them", others: "Show others", leave: "Leave a note", hint: "Drag a note to move it, click it to read it.", hintTouch: "Hold a note to move it, tap it to read it.",
+    empty: "The wall is waiting for its first note.", failed: "The notes couldn't be loaded just now.", posted: "Your note is on the wall.",
+    form: "Leave a note", kind: "Kind of note", sheet: "Draw something", tapFirst: "Draw here", clear: "Clear", ink: "Ink", pen: "Line",
+    name: "Your name", message: "Your message", send: "Put it on the wall", sending: "Sending", error: "It didn't save. Try again in a moment.",
+    close: "Close", board: "Wall actions", list: "Notes on the wall", drawing: (n: string) => `Drawing by ${n}`,
+  },
+  id: {
+    title: "Papan apresiasi", line: "Semua yang meninggalkan catatan dapat tempat di sini.", sofar: (n: number) => ` Sudah ada ${n}.`,
+    toss: "Kocok", others: "Tampilkan lainnya", leave: "Tinggalkan catatan", hint: "Seret catatan untuk memindahkannya, klik untuk membaca.", hintTouch: "Tahan catatan untuk memindahkannya, ketuk untuk membaca.",
+    empty: "Papannya menunggu catatan pertama.", failed: "Catatannya belum bisa dimuat sekarang.", posted: "Catatanmu sudah di papan.",
+    form: "Tinggalkan catatan", kind: "Jenis catatan", sheet: "Gambar sesuatu", tapFirst: "Gambar di sini", clear: "Hapus", ink: "Tinta", pen: "Garis",
+    name: "Namamu", message: "Pesanmu", send: "Tempel di papan", sending: "Mengirim", error: "Belum tersimpan. Coba lagi sebentar lagi.",
+    close: "Tutup", board: "Aksi papan", list: "Catatan di papan", drawing: (n: string) => `Gambar dari ${n}`,
+  },
+};
+
+/** Breaks text to a width, at most `lines` lines, with an ellipsis when it doesn't all fit. */
+function wrap(g: CanvasRenderingContext2D, text: string, width: number, lines: number) {
+  const out: string[] = [];
+  let line = "";
+  for (const word of text.trim().split(/\s+/)) {
+    let rest = word;
+    while (rest) {
+      const next = line ? `${line} ${rest}` : rest;
+      if (g.measureText(next).width <= width) { line = next; break; }
+      if (line) { out.push(line); line = ""; continue; }
+      let cut = rest.length; // one word longer than the line
+      while (cut > 1 && g.measureText(rest.slice(0, cut)).width > width) cut--;
+      out.push(rest.slice(0, cut));
+      rest = rest.slice(cut);
+    }
+  }
+  if (line) out.push(line);
+  if (out.length <= lines) return out;
+  let last = out[lines - 1];
+  while (last && g.measureText(`${last}…`).width > width) last = last.slice(0, -1);
+  return [...out.slice(0, lines - 1), `${last.trimEnd()}…`];
 }
 
-const CARD_W = 135;
-const CARD_H = 165;
+const HOLD = 180; // ms a finger rests on a note before it is picked up
+const EDGE = 16; // room around a note for its shadow
 
-interface SelectedCardState {
-  data: FeedbackCardData;
-  origin: { x: number; y: number; angle: number };
+/** A note as a sheet of paper, drawn once at screen resolution and then only moved and turned. */
+function paintNote(note: Note, w: number, h: number, dpr: number, family: string, drawing: HTMLImageElement | null) {
+  const c = document.createElement("canvas");
+  c.width = (w + EDGE * 2) * dpr; c.height = (h + EDGE * 2) * dpr;
+  const g = c.getContext("2d")!;
+  g.scale(dpr, dpr);
+  g.translate(EDGE, EDGE);
+  const cut = w * 0.09;
+  const sheet = () => {
+    g.beginPath();
+    g.moveTo(0, 0); g.lineTo(w - cut, 0); g.lineTo(w, cut); g.lineTo(w, h); g.lineTo(cut, h); g.lineTo(0, h - cut);
+    g.closePath();
+  };
+  g.shadowColor = "rgba(8, 20, 60, 0.28)";
+  g.shadowBlur = 10 * dpr; g.shadowOffsetY = 4 * dpr;
+  g.fillStyle = PAPER;
+  sheet(); g.fill();
+  g.shadowColor = "transparent";
+  g.save();
+  sheet(); g.clip();
+
+  const pad = w * 0.08, small = w > 170;
+  const picture = (w * 3) / 4;
+  if (drawing) g.drawImage(drawing, 0, 0, w, picture);
+  g.fillStyle = KINDS.find((k) => k.id === note.category)?.colour ?? "#cfdcec";
+  if (drawing) g.fillRect(0, picture, w, 5); else g.fillRect(0, 0, w, 8);
+
+  g.textBaseline = "top";
+  g.fillStyle = INK;
+  const size = drawing ? (small ? 16 : 14) : small ? 25 : 20;
+  g.font = `700 ${size}px ${family}`;
+  const top = drawing ? picture + 14 : 8 + pad;
+  wrap(g, note.message, w - pad * 2, drawing ? 1 : 4).forEach((l, i) => g.fillText(l, pad, top + i * size * 1.16));
+  g.fillStyle = SOFT;
+  g.font = `500 ${small ? 14 : 13}px ${family}`;
+  g.fillText(wrap(g, note.author, w - pad * 2 - cut, 1)[0] ?? "", pad + (drawing ? 0 : cut * 0.4), h - (small ? 27 : 24));
+  g.restore();
+  return c;
 }
 
-// Inline icons, same stroke language as ThemeToggle (no emoji as controls)
-function ShuffleIcon() {
-  return (
-    <svg
-      className="h-4 w-4"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M16 3h5v5" />
-      <path d="M4 20 21 3" />
-      <path d="M21 16v5h-5" />
-      <path d="m15 15 6 6" />
-      <path d="M4 4l5 5" />
-    </svg>
-  );
-}
-
-function TossIcon() {
-  return (
-    <svg
-      className="h-4 w-4"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 5v14" />
-      <path d="m8 9 4-4 4 4" />
-      <path d="m8 15 4 4 4-4" />
-    </svg>
-  );
-}
-
+/**
+ * The wall of fame: notes from visitors as sheets of paper that fall, pile up and can be thrown around.
+ * Click one to read it, toss them, bring in others, or add one with a drawing.
+ */
 export default function FeedbackJar() {
   const { lang } = useLanguage();
-  const containerRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const drawingCanvasRef = useRef<HTMLCanvasElement>(null);
+  const id = lang === "id";
+  const c = COPY[id ? "id" : "en"];
+  const wall = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const engine = useRef<Matter.Engine | null>(null);
+  const bodies = useRef<NoteBody[]>([]);
+  const walls = useRef<Matter.Body[]>([]);
+  const size = useRef({ w: 0, h: 0, dpr: 1 });
+  const pictures = useRef(new Map<string, HTMLImageElement>());
+  const sprites = useRef(new Map<string, HTMLCanvasElement>());
 
-  const [cards, setCards] = useState<FeedbackCardData[]>([]);
-  const [isFormOpen, setIsFormOpen] = useState<boolean>(false);
-  const [selectedCard, setSelectedCard] = useState<SelectedCardState | null>(null);
-  const [isCardModalActive, setIsCardModalActive] = useState<boolean>(false);
-  const [justPosted, setJustPosted] = useState<boolean>(false);
-  const [isSaving, setIsSaving] = useState<boolean>(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [total, setTotal] = useState(0);
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+  const [writing, setWriting] = useState(false);
+  const [reading, setReading] = useState<Note | null>(null);
+  const [posted, setPosted] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
 
-  const [category, setCategory] = useState<string>("Apresiasi");
-  const [author, setAuthor] = useState<string>("");
-  const [message, setMessage] = useState<string>("");
+  const noteSize = () => (size.current.w < 600 ? { w: 148, h: 172 } : { w: 204, h: 224 });
 
-  const [selectedColor, setSelectedColor] = useState<string>("#38bdf8");
-  const [brushSize, setBrushSize] = useState<number>(4);
-  const [isDrawing, setIsDrawing] = useState<boolean>(false);
-  const [hasDrawn, setHasDrawn] = useState<boolean>(false);
-
-  const engineRef = useRef<Matter.Engine | null>(null);
-  const runnerRef = useRef<Matter.Runner | null>(null);
-  const cardBodiesRef = useRef<CustomBody[]>([]);
-  const boundaryBodiesRef = useRef<Matter.Body[]>([]);
-  const imageCache = useRef<Map<string, HTMLImageElement>>(new Map());
-
-  const [totalNotes, setTotalNotes] = useState<number>(0);
-  const [isShuffling, setIsShuffling] = useState<boolean>(false);
-
-  // Batch size from the board's area; 0.55 fill leaves gaps so it reads as a pile.
-  const getBatchLimit = () => {
-    const canvas = canvasRef.current;
-    const w = canvas?.width || containerRef.current?.clientWidth || 440;
-    const h = canvas?.height || containerRef.current?.clientHeight || 478;
-    const fits = Math.floor((w * h * 0.55) / (CARD_W * CARD_H));
-    return Math.max(3, Math.min(fits, 8));
-  };
-
-  // Put a batch of cards on the board, replacing whatever is there
-  const showBatch = (batch: FeedbackCardData[]) => {
-    const { Composite } = Matter;
-    if (engineRef.current) {
-      cardBodiesRef.current.forEach((b) => Composite.remove(engineRef.current!.world, b));
-    }
-    cardBodiesRef.current = [];
-
-    setCards(batch);
-
-    if (canvasRef.current && engineRef.current) {
-      loadCardsIntoPhysics(batch, canvasRef.current.width, canvasRef.current.height, engineRef.current);
-    }
-  };
-
-  // Ask the server for a fresh random handful. Randomising in SQL means we only
-  // ever download the doodles we are about to draw, instead of every note.
-  const fetchBatch = async () => {
-    setIsShuffling(true);
-    try {
-      const res = await fetch(`/api/feedback?limit=${getBatchLimit()}`, {
-        cache: "no-store",
-      });
-      const data = await res.json();
-      if (data.success && Array.isArray(data.cards)) {
-        setTotalNotes(data.total ?? data.cards.length);
-        showBatch(data.cards);
-      }
-    } catch (err) {
-      console.error("Failed to load feedback from API:", err);
-    } finally {
-      setIsShuffling(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchBatch();
+  /** How many notes fit while still reading as a pile and not a heap. */
+  const room = useCallback(() => {
+    const { w, h } = size.current;
+    const n = noteSize();
+    return Math.max(3, Math.min(8, Math.floor(((w || 440) * (h || 480) * 0.55) / (n.w * n.h))));
   }, []);
 
-  useEffect(() => {
-    if (selectedCard) {
-      const timer = requestAnimationFrame(() => {
-        setIsCardModalActive(true);
-      });
-      return () => cancelAnimationFrame(timer);
-    } else {
-      setIsCardModalActive(false);
-    }
-  }, [selectedCard]);
-
-  useEffect(() => {
-    if (isFormOpen && drawingCanvasRef.current) {
-      const canvas = drawingCanvasRef.current;
-      const ctx = canvas.getContext("2d");
-      if (ctx) {
-        ctx.fillStyle = "#e2e8f0";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        setHasDrawn(false);
-      }
-    }
-  }, [isFormOpen]);
-
-  const openCardDetail = (body: CustomBody) => {
-    if (!body.cardData || !canvasRef.current) return;
-    const canvasRect = canvasRef.current.getBoundingClientRect();
-    const originX = canvasRect.left + body.position.x;
-    const originY = canvasRect.top + body.position.y;
-    const angleDeg = (body.angle * 180) / Math.PI;
-
-    setSelectedCard({
-      data: body.cardData,
-      origin: { x: originX, y: originY, angle: angleDeg },
+  const drop = useCallback((note: Note, x: number, y: number) => {
+    if (!engine.current) return;
+    const n = noteSize();
+    const body: NoteBody = Matter.Bodies.rectangle(x, y, n.w, n.h, {
+      label: "note", friction: 0.85, frictionStatic: 1, frictionAir: 0.05, restitution: 0.08, density: 0.0008, angle: (Math.random() - 0.5) * 0.3,
     });
-  };
+    body.note = note;
+    bodies.current.push(body);
+    Matter.Composite.add(engine.current.world, body);
+    return body;
+  }, []);
 
-  const closeCardModal = () => {
-    setIsCardModalActive(false);
-    setTimeout(() => {
-      setSelectedCard(null);
-    }, 360);
-  };
-
-  // Decoded images are cached so the canvas redraw stays at 60fps
-  const getCachedImage = (dataUrl?: string): HTMLImageElement | null => {
-    if (!dataUrl) return null;
-    if (imageCache.current.has(dataUrl)) {
-      const img = imageCache.current.get(dataUrl)!;
-      return img.complete ? img : null;
-    }
-    const img = new Image();
-    img.src = dataUrl;
-    imageCache.current.set(dataUrl, img);
-    return null;
-  };
-
-  useEffect(() => {
-    if (!canvasRef.current || !containerRef.current) return;
-
-    const canvas = canvasRef.current;
-    const container = containerRef.current;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const { Engine, Runner, Mouse, MouseConstraint, Composite, Events, Bounds } = Matter;
-
-    const engine = Engine.create({
-      positionIterations: 10,
-      velocityIterations: 10,
-      gravity: { x: 0, y: 0.6, scale: 0.001 },
+  const show = useCallback((list: Note[]) => {
+    if (!engine.current) return;
+    bodies.current.forEach((b) => Matter.Composite.remove(engine.current!.world, b));
+    bodies.current = [];
+    setNotes(list);
+    const { w } = size.current;
+    const n = noteSize();
+    // spread along the wall and released one above the other, so they land next to each other
+    list.forEach((note, i) => {
+      const lanes = Math.max(1, Math.floor(w / (n.w + 14)));
+      const x = ((i % lanes) + 0.5) * (w / lanes);
+      drop(note, Math.min(w - n.w / 2, Math.max(n.w / 2, x)), n.h * 0.5 - Math.floor(i / lanes) * n.h * 0.4 + (i % 2) * 30);
     });
-    engineRef.current = engine;
+  }, [drop]);
 
-    const updateCanvasSize = () => {
-      const width = container.clientWidth || 600;
-      const height = container.clientHeight || 520;
+  const load = useCallback(async () => {
+    setStatus("loading");
+    try {
+      const res = await fetch(`/api/feedback?limit=${room()}`, { cache: "no-store" });
+      const data = await res.json();
+      if (!data.success || !Array.isArray(data.cards)) throw new Error("no notes");
+      setTotal(data.total ?? data.cards.length);
+      show(data.cards);
+      setStatus("ready");
+    } catch {
+      setStatus("failed");
+    }
+  }, [room, show]);
 
-      canvas.width = width;
-      canvas.height = height;
+  // The physics and the drawing loop. Both rest while the wall is off screen.
+  useEffect(() => {
+    const el = canvas.current, box = wall.current;
+    const g = el?.getContext("2d");
+    if (!el || !box || !g) return;
+    const { Engine, Runner, Mouse, MouseConstraint, Composite, Bodies, Query } = Matter;
+    const family = getComputedStyle(document.body).fontFamily || "sans-serif";
+    const eng = Engine.create({ positionIterations: 10, velocityIterations: 10, gravity: { x: 0, y: 0.7, scale: 0.001 } });
+    engine.current = eng;
 
-      setupBoundaries(width, height, engine);
+    const fit = () => {
+      const w = box.clientWidth, h = box.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (w === size.current.w && h === size.current.h && dpr === size.current.dpr) return;
+      size.current = { w, h, dpr };
+      el.width = w * dpr; el.height = h * dpr;
+      el.setAttribute("data-pixel-ratio", String(dpr));
+      sprites.current.clear();
+      Composite.remove(eng.world, walls.current);
+      const fixed = { isStatic: true, friction: 0.9 };
+      // The ceiling sits above the frame: notes fall in, but can't be thrown out.
+      walls.current = [
+        Bodies.rectangle(w / 2, h + 100, w * 3, 200, fixed),
+        Bodies.rectangle(-100, h / 2, 200, h * 6, fixed),
+        Bodies.rectangle(w + 100, h / 2, 200, h * 6, fixed),
+        Bodies.rectangle(w / 2, -h - 400, w * 3, 200, fixed),
+      ];
+      Composite.add(eng.world, walls.current);
+      for (const b of bodies.current) Matter.Body.setPosition(b, { x: Math.min(w - 60, Math.max(60, b.position.x)), y: Math.min(h - 60, b.position.y) });
     };
+    fit();
 
-    updateCanvasSize();
+    const mouse = Mouse.create(el);
+    const grip = MouseConstraint.create(eng, { mouse, constraint: { stiffness: 0.2, damping: 0.12, render: { visible: false } } });
+    Composite.add(eng.world, grip);
+    // Matter swallows every wheel and touch on its element, which traps the page's own scroll. Give the wheel
+    // back entirely. On a phone the notes fill the wall, so a swipe always scrolls the page, and a note is only
+    // picked up after it has been held for a moment.
+    const raw = mouse as unknown as Record<"mousewheel" | "mousedown" | "mousemove" | "mouseup", EventListener>;
+    el.removeEventListener("wheel", raw.mousewheel);
+    el.removeEventListener("touchstart", raw.mousedown);
+    el.removeEventListener("touchmove", raw.mousemove);
+    el.removeEventListener("touchend", raw.mouseup);
 
-    const mouse = Mouse.create(canvas);
-    const mouseConstraint = MouseConstraint.create(engine, {
-      mouse: mouse,
-      constraint: {
-        stiffness: 0.2,
-        damping: 0.12,
-        render: { visible: false },
-      },
-    });
-    Composite.add(engine.world, mouseConstraint);
+    const under = (x: number, y: number) => {
+      const r = el.getBoundingClientRect();
+      return Query.point(bodies.current, { x: x - r.left, y: y - r.top }).at(-1) as NoteBody | undefined;
+    };
+    let press: { x: number; y: number; t: number; body: NoteBody } | null = null;
+    const begin = (x: number, y: number) => { const body = under(x, y); press = body ? { x, y, t: performance.now(), body } : null; return Boolean(body); };
+    const finish = (x: number, y: number) => {
+      if (press && Math.hypot(x - press.x, y - press.y) < 8 && performance.now() - press.t < 400) setReading(press.body.note ?? null);
+      press = null;
+    };
+    let held = false;
+    let hold = 0;
+    const touchStart = (e: TouchEvent) => {
+      window.clearTimeout(hold);
+      const p = e.changedTouches[0];
+      if (e.touches.length > 1 || !begin(p.clientX, p.clientY)) return;
+      hold = window.setTimeout(() => { held = true; raw.mousedown(e); }, HOLD);
+    };
+    const touchMove = (e: TouchEvent) => {
+      if (held) { raw.mousemove(e); return; }
+      const p = e.changedTouches[0];
+      if (press && Math.hypot(p.clientX - press.x, p.clientY - press.y) > 8) { window.clearTimeout(hold); press = null; }
+    };
+    const touchEnd = (e: TouchEvent) => {
+      window.clearTimeout(hold);
+      if (held) raw.mouseup(e);
+      held = false;
+      if (!press) return;
+      e.preventDefault(); // no second, simulated click
+      const p = e.changedTouches[0];
+      finish(p.clientX, p.clientY);
+    };
+    const touchCancel = () => { window.clearTimeout(hold); held = false; press = null; mouse.button = -1; };
+    const noMenu = (e: Event) => { if (press) e.preventDefault(); }; // holding is how a note is picked up
+    const mouseDown = (e: MouseEvent) => void begin(e.clientX, e.clientY);
+    const mouseUp = (e: MouseEvent) => finish(e.clientX, e.clientY);
+    const release = () => { mouse.button = -1; };
+    el.addEventListener("touchstart", touchStart, { passive: false });
+    el.addEventListener("touchmove", touchMove, { passive: false });
+    el.addEventListener("touchend", touchEnd, { passive: false });
+    el.addEventListener("touchcancel", touchCancel);
+    el.addEventListener("contextmenu", noMenu);
+    el.addEventListener("mousedown", mouseDown);
+    el.addEventListener("mouseup", mouseUp);
+    window.addEventListener("mouseup", release);
 
-    let dragStartPos = { x: 0, y: 0 };
-    let dragStartTime = 0;
-
-    Events.on(mouseConstraint, "mousedown", (evt: any) => {
-      dragStartPos = { x: evt.mouse.position.x, y: evt.mouse.position.y };
-      dragStartTime = Date.now();
-    });
-
-    Events.on(mouseConstraint, "mouseup", (evt: any) => {
-      const mousePos = evt.mouse.position;
-      const dist = Math.hypot(mousePos.x - dragStartPos.x, mousePos.y - dragStartPos.y);
-      const duration = Date.now() - dragStartTime;
-
-      if (dist < 10 && duration < 350) {
-        const allBodies = Composite.allBodies(engine.world) as CustomBody[];
-        const clickedBody = allBodies.find(
-          (b) => b.label === "card" && b.cardData && Bounds.contains(b.bounds, mousePos)
-        );
-
-        if (clickedBody) {
-          openCardDetail(clickedBody);
-        }
+    const picture = (note: Note) => {
+      const src = note.drawingDataUrl;
+      if (!src?.startsWith("data:image/")) return null;
+      let img = pictures.current.get(note.id);
+      if (!img) {
+        img = new Image();
+        img.onload = () => sprites.current.delete(note.id);
+        img.src = src;
+        pictures.current.set(note.id, img);
       }
-    });
-
-    // Cards come only from the API (showBatch); seeding from localStorage raced with it.
-    loadCardsIntoPhysics(cards, canvas.width, canvas.height, engine);
+      return img.complete && img.naturalWidth ? img : null;
+    };
 
     const runner = Runner.create();
-    runnerRef.current = runner;
-    Runner.run(runner, engine);
-
-    let animationFrameId: number;
-    const renderLoop = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      drawGridBackground(ctx, canvas.width, canvas.height);
-
-      const allBodies = Composite.allBodies(engine.world) as CustomBody[];
-      allBodies.forEach((body) => {
-        if (body.label === "card") {
-          drawPolaroidCardBody(ctx, body);
+    let frame = 0;
+    const draw = () => {
+      frame = requestAnimationFrame(draw);
+      const { w, h, dpr } = size.current;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, w, h);
+      const n = noteSize();
+      for (const b of bodies.current) {
+        if (!b.note) continue;
+        let sprite = sprites.current.get(b.note.id);
+        if (!sprite) { sprite = paintNote(b.note, n.w, n.h, dpr, family, picture(b.note)); sprites.current.set(b.note.id, sprite); }
+        g.save();
+        g.translate(b.position.x, b.position.y);
+        g.rotate(b.angle);
+        g.drawImage(sprite, -n.w / 2 - EDGE, -n.h / 2 - EDGE, n.w + EDGE * 2, n.h + EDGE * 2);
+        const left = (b.ringUntil ?? 0) - Date.now();
+        if (left > 0) {
+          g.globalAlpha = Math.min(1, left / 1200);
+          g.strokeStyle = "#ffc83d";
+          g.lineWidth = 4;
+          g.strokeRect(-n.w / 2 - 5, -n.h / 2 - 5, n.w + 10, n.h + 10);
         }
-      });
-
-      if (mouseConstraint.body) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(mouseConstraint.body.position.x, mouseConstraint.body.position.y);
-        ctx.lineTo(mouseConstraint.mouse.position.x, mouseConstraint.mouse.position.y);
-        ctx.strokeStyle = "#4ade80";
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([4, 4]);
-        ctx.stroke();
-        ctx.restore();
+        g.restore();
       }
-
-      animationFrameId = requestAnimationFrame(renderLoop);
     };
-
-    renderLoop();
-
-    const resizeObserver = new ResizeObserver(() => {
-      updateCanvasSize();
+    const watch = new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(frame);
+      Runner.stop(runner);
+      if (e.isIntersecting) { Runner.run(runner, eng); draw(); }
     });
-    resizeObserver.observe(container);
+    watch.observe(box);
+    const resize = new ResizeObserver(fit);
+    resize.observe(box);
+    void load();
 
     return () => {
-      resizeObserver.disconnect();
-      cancelAnimationFrame(animationFrameId);
+      watch.disconnect();
+      resize.disconnect();
+      cancelAnimationFrame(frame);
       Runner.stop(runner);
-      Engine.clear(engine);
+      Engine.clear(eng);
+      el.removeEventListener("touchstart", touchStart);
+      el.removeEventListener("touchmove", touchMove);
+      el.removeEventListener("touchend", touchEnd);
+      window.clearTimeout(hold);
+      el.removeEventListener("touchcancel", touchCancel);
+      el.removeEventListener("contextmenu", noMenu);
+      el.removeEventListener("mousedown", mouseDown);
+      el.removeEventListener("mouseup", mouseUp);
+      el.removeEventListener("mousemove", raw.mousemove);
+      el.removeEventListener("mousedown", raw.mousedown);
+      el.removeEventListener("mouseup", raw.mouseup);
+      window.removeEventListener("mouseup", release);
+      bodies.current = [];
+      walls.current = [];
+      size.current = { w: 0, h: 0, dpr: 1 };
+      engine.current = null;
     };
-  }, []);
+  }, [load]);
 
-  const setupBoundaries = (w: number, h: number, engine: Matter.Engine) => {
-    const { Bodies, Composite } = Matter;
-
-    if (boundaryBodiesRef.current.length > 0) {
-      Composite.remove(engine.world, boundaryBodiesRef.current);
-      boundaryBodiesRef.current = [];
-    }
-
-    const floor = Bodies.rectangle(w / 2, h + 25, w * 2, 50, { isStatic: true, friction: 0.9 });
-    const leftWall = Bodies.rectangle(-25, h / 2, 50, h * 2, { isStatic: true });
-    const rightWall = Bodies.rectangle(w + 25, h / 2, 50, h * 2, { isStatic: true });
-    // Ceiling a card's height above the frame: notes fall in, but can't escape upward.
-    const ceiling = Bodies.rectangle(w / 2, -CARD_H - 25, w * 2, 50, { isStatic: true });
-
-    const boundaries = [floor, leftWall, rightWall, ceiling];
-    boundaryBodiesRef.current = boundaries;
-    Composite.add(engine.world, boundaries);
-  };
-
-  const loadCardsIntoPhysics = (cardsList: FeedbackCardData[], w: number, h: number, engine: Matter.Engine) => {
-    cardsList.forEach((card, i) => {
-      const spawnX = Math.min(Math.max(100 + (i % 3) * 140, 80), w - 80);
-      const spawnY = Math.max(h - 120 - i * 45, 100);
-      spawnCardPhysicsBody(card, { x: spawnX, y: spawnY }, engine);
-    });
-  };
-
-  const spawnCardPhysicsBody = (cardData: FeedbackCardData, pos: { x: number; y: number }, engineInstance?: Matter.Engine) => {
-    const { Bodies, Composite } = Matter;
-    const targetEngine = engineInstance || engineRef.current;
-    if (!targetEngine) return;
-
-    const cardBody: CustomBody = Bodies.rectangle(pos.x, pos.y, CARD_W, CARD_H, {
-      label: "card",
-      friction: 0.85,
-      frictionStatic: 1.0,
-      frictionAir: 0.06,
-      restitution: 0.08,
-      density: 0.0012,
-      chamfer: { radius: 10 },
-      angle: (Math.random() - 0.5) * 0.3,
-    });
-
-    cardBody.cardData = cardData;
-    cardBodiesRef.current.push(cardBody);
-    Composite.add(targetEngine.world, cardBody);
-  };
-
-  const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
-    setIsDrawing(true);
-    setHasDrawn(true);
-    draw(e);
-  };
-
-  const stopDrawing = () => {
-    setIsDrawing(false);
-    if (drawingCanvasRef.current) {
-      const ctx = drawingCanvasRef.current.getContext("2d");
-      ctx?.beginPath();
+  const toss = () => {
+    for (const b of bodies.current) {
+      Matter.Body.setVelocity(b, { x: (Math.random() - 0.5) * 16, y: -10 - Math.random() * 8 });
+      Matter.Body.setAngularVelocity(b, (Math.random() - 0.5) * 0.16);
     }
   };
 
-  const draw = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
-    if (!isDrawing || !drawingCanvasRef.current) return;
-    const canvas = drawingCanvasRef.current;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const rect = canvas.getBoundingClientRect();
-    let clientX = 0;
-    let clientY = 0;
-
-    if ("touches" in e) {
-      clientX = e.touches[0].clientX;
-      clientY = e.touches[0].clientY;
-    } else {
-      clientX = e.clientX;
-      clientY = e.clientY;
+  // The wall holds a fixed number of notes: a new one takes the oldest down.
+  const pin = (note: Note) => {
+    const limit = room();
+    while (bodies.current.length >= limit && engine.current) {
+      const old = bodies.current.shift();
+      if (old) Matter.Composite.remove(engine.current.world, old);
     }
-
-    const x = (clientX - rect.left) * (canvas.width / rect.width);
-    const y = (clientY - rect.top) * (canvas.height / rect.height);
-
-    ctx.lineWidth = brushSize;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = selectedColor;
-
-    ctx.lineTo(x, y);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(x, y);
+    setNotes((list) => [note, ...list].slice(0, limit));
+    setTotal((n) => n + 1);
+    setStatus("ready");
+    const body = drop(note, size.current.w / 2 + Math.random() * 60 - 30, -noteSize().h);
+    if (body) body.ringUntil = Date.now() + 4000;
+    setWriting(false);
+    setPosted(true);
   };
-
-  const clearDrawingCanvas = () => {
-    if (!drawingCanvasRef.current) return;
-    const canvas = drawingCanvasRef.current;
-    const ctx = canvas.getContext("2d");
-    if (ctx) {
-      ctx.fillStyle = "#e2e8f0";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      setHasDrawn(false);
-    }
-  };
-
-  const handleAddCard = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!author.trim() || !message.trim() || isSaving) return;
-
-    let drawingUrl: string | undefined = undefined;
-    if (drawingCanvasRef.current && hasDrawn) {
-      drawingUrl = drawingCanvasRef.current.toDataURL("image/webp", 0.7);
-    }
-
-    const newCard: FeedbackCardData = {
-      id: "card_" + Date.now(),
-      category,
-      author,
-      message,
-      timestamp: lang === "id" ? "Hari ini" : "Today",
-      drawingDataUrl: drawingUrl,
-    };
-
-    // Wait for the write to land before claiming success — otherwise a failed
-    // insert still looked like it worked and the note vanished on reload.
-    setIsSaving(true);
-    setSaveError(null);
-    try {
-      const res = await fetch("/api/feedback", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newCard),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.success) {
-        throw new Error(data?.error || `Request failed (${res.status})`);
-      }
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : String(err));
-      setIsSaving(false);
-      return;
-    }
-
-    setTotalNotes((prev) => prev + 1);
-    dropNewCardOntoBoard(newCard);
-
-    setIsSaving(false);
-    setAuthor("");
-    setMessage("");
-    setIsFormOpen(false);
-    setJustPosted(true);
-  };
-
-  // Clear the "thanks" confirmation a few seconds after posting
   useEffect(() => {
-    if (!justPosted) return;
-    const timer = setTimeout(() => setJustPosted(false), 4000);
-    return () => clearTimeout(timer);
-  }, [justPosted]);
+    if (!posted) return;
+    const t = window.setTimeout(() => setPosted(false), 5000);
+    return () => window.clearTimeout(t);
+  }, [posted]);
 
-  // The board holds a fixed number of notes: pinning a new one takes the oldest down.
-  const dropNewCardOntoBoard = (card: FeedbackCardData) => {
-    const canvas = canvasRef.current;
-    const engine = engineRef.current;
-    if (!canvas || !engine) {
-      setCards((prev) => [card, ...prev]);
-      return;
-    }
-
-    const { Composite } = Matter;
-    const limit = getBatchLimit();
-
-    const evicted: FeedbackCardData[] = [];
-    while (cardBodiesRef.current.length >= limit) {
-      const oldest = cardBodiesRef.current.shift();
-      if (!oldest) break;
-      if (oldest.cardData) evicted.push(oldest.cardData);
-      Composite.remove(engine.world, oldest);
-    }
-
-    setCards((prev) => {
-      const kept = prev.filter((c) => !evicted.some((e) => e.id === c.id));
-      return [card, ...kept];
-    });
-
-    // Falls in from above the frame so it reads as dropping onto the board,
-    // instead of appearing in the middle of the stack.
-    spawnCardPhysicsBody(card, {
-      x: canvas.width / 2 + (Math.random() * 60 - 30),
-      y: -CARD_H / 2,
-    });
-
-    const body = cardBodiesRef.current[cardBodiesRef.current.length - 1];
-    if (body) body.highlightUntil = Date.now() + 2500;
-  };
-
-  const handleShakeBoard = () => {
-    const { Body } = Matter;
-    cardBodiesRef.current.forEach((body) => {
-      const forceX = (Math.random() - 0.5) * 0.08;
-      const forceY = -0.05 - Math.random() * 2;
-      Body.applyForce(body, body.position, { x: forceX, y: forceY });
-    });
-  };
-
-  const handleShuffleCards = () => {
-    if (!isShuffling) fetchBatch();
-  };
-
-  const drawGridBackground = (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.save();
-    ctx.fillStyle = "#0c0c0e";
-    ctx.fillRect(0, 0, w, h);
-
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.04)";
-    ctx.lineWidth = 1;
-    const gridSize = 24;
-
-    for (let x = 0; x < w; x += gridSize) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
-      ctx.stroke();
-    }
-    for (let y = 0; y < h; y += gridSize) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-      ctx.stroke();
-    }
-    ctx.restore();
-  };
-
-  const drawPolaroidCardBody = (ctx: CanvasRenderingContext2D, body: CustomBody) => {
-    const card = body.cardData;
-    if (!card) return;
-
-    const width = 135;
-    const height = 165;
-
-    ctx.save();
-    ctx.translate(body.position.x, body.position.y);
-    ctx.rotate(body.angle);
-
-    ctx.shadowColor = "rgba(0, 0, 0, 0.6)";
-    ctx.shadowBlur = 12;
-    ctx.shadowOffsetY = 4;
-
-    ctx.fillStyle = "#1a1a1e";
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
-    ctx.lineWidth = 1.5;
-
-    ctx.beginPath();
-    if (typeof ctx.roundRect === "function") {
-      ctx.roundRect(-width / 2, -height / 2, width, height, 10);
-    } else {
-      ctx.rect(-width / 2, -height / 2, width, height);
-    }
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.shadowColor = "transparent";
-
-    // Accent ring on a just-posted note, fading out over its highlight window
-    if (body.highlightUntil) {
-      const remaining = body.highlightUntil - Date.now();
-      if (remaining > 0) {
-        ctx.save();
-        ctx.globalAlpha = Math.min(1, remaining / 2500);
-        ctx.strokeStyle = "#4ade80";
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        if (typeof ctx.roundRect === "function") {
-          ctx.roundRect(-width / 2 - 3, -height / 2 - 3, width + 6, height + 6, 12);
-        } else {
-          ctx.rect(-width / 2 - 3, -height / 2 - 3, width + 6, height + 6);
-        }
-        ctx.stroke();
-        ctx.restore();
-      } else {
-        body.highlightUntil = undefined;
-      }
-    }
-
-    const imageSize = 119;
-    const imageX = -imageSize / 2;
-    const imageY = -height / 2 + 8;
-
-    ctx.fillStyle = "#e2e8f0";
-    ctx.beginPath();
-    if (typeof ctx.roundRect === "function") {
-      ctx.roundRect(imageX, imageY, imageSize, imageSize, 6);
-    } else {
-      ctx.rect(imageX, imageY, imageSize, imageSize);
-    }
-    ctx.fill();
-
-    if (card.drawingDataUrl) {
-      const img = getCachedImage(card.drawingDataUrl);
-      if (img) {
-        ctx.save();
-        ctx.beginPath();
-        if (typeof ctx.roundRect === "function") {
-          ctx.roundRect(imageX, imageY, imageSize, imageSize, 6);
-        } else {
-          ctx.rect(imageX, imageY, imageSize, imageSize);
-        }
-        ctx.clip();
-        ctx.drawImage(img, imageX, imageY, imageSize, imageSize);
-        ctx.restore();
-      }
-    }
-
-    const categoryColor =
-      card.category === "Kritik"
-        ? "#f43f5e"
-        : card.category === "Saran"
-        ? "#38bdf8"
-        : "#4ade80";
-
-    // Category Indicator Dot
-    ctx.fillStyle = categoryColor;
-    ctx.beginPath();
-    ctx.arc(-width / 2 + 12, height / 2 - 26, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Author Name
-    ctx.fillStyle = "#9e9ea6";
-    ctx.font = "bold 9px monospace";
-    const authorText = card.author.length > 13 ? card.author.substring(0, 12) + ".." : card.author;
-    ctx.fillText(authorText, -width / 2 + 20, height / 2 - 23);
-
-    // Message snippet
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 10.5px sans-serif";
-    const msgText = card.message.length > 17 ? card.message.substring(0, 15) + "..." : card.message;
-    ctx.fillText(msgText, -width / 2 + 12, height / 2 - 9);
-
-    ctx.restore();
-  };
+  const closeForm = useCallback(() => { setWriting(false); opener.current?.focus(); }, []);
+  const closeNote = useCallback(() => setReading(null), []);
+  const bare = notes.length === 0;
+  const quiet = "cut cut-sm min-h-12 bg-surface-2 px-5 text-base font-bold text-text transition-colors duration-150 hover:bg-line focus-visible:outline-2 focus-visible:outline-text disabled:opacity-50";
 
   return (
-    <div className="w-full rounded-xl border border-line bg-surface p-4 sm:p-5">
-      {/* Masthead */}
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
         <div>
-          <p className="font-mono text-xs text-accent">
-            {lang === "id" ? "Papan Apresiasi" : "Wall of Fame"}
-          </p>
-          <h3 className="mt-1.5 text-lg font-semibold tracking-tight text-text">
-            {totalNotes}{" "}
-            <span className="text-text-2">
-              {lang === "id"
-                ? totalNotes === 1
-                  ? "catatan"
-                  : "catatan"
-                : totalNotes === 1
-                  ? "note"
-                  : "notes"}
-            </span>
-          </h3>
-          <p className="mt-0.5 text-sm text-text-2">
-            {lang === "id"
-              ? "Coretan dan pesan yang ditinggalkan pengunjung."
-              : "Doodles and messages left by people who stopped by."}
-          </p>
+          <h2 className="text-[clamp(2.1rem,4.4vw,4.3rem)] leading-[0.98]">{c.title}</h2>
+          <p className="mt-4 text-lg font-medium lg:text-xl">{c.line}{total > 0 && c.sofar(total)}</p>
         </div>
-
-        <div className="flex items-center gap-2">
-          {justPosted && (
-            <span
-              role="status"
-              className="hidden font-mono text-xs text-accent sm:inline"
-            >
-              {lang === "id" ? "Catatanmu tertempel." : "Your note is up."}
-            </span>
-          )}
-
-          <div
-            role="group"
-            aria-label={lang === "id" ? "Aksi papan" : "Board actions"}
-            className="flex items-center gap-1"
-          >
-            <button
-              type="button"
-              onClick={handleShakeBoard}
-              aria-label={lang === "id" ? "Kocok kartu" : "Toss the cards"}
-              title={lang === "id" ? "Kocok kartu" : "Toss the cards"}
-              className="flex h-11 w-11 items-center justify-center rounded-md border border-line bg-bg text-text-2 transition-colors duration-150 hover:border-accent hover:text-accent sm:h-9 sm:w-9"
-            >
-              <TossIcon />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleShuffleCards}
-              disabled={isShuffling}
-              aria-label={lang === "id" ? "Tampilkan kartu lain" : "Show a different set"}
-              title={lang === "id" ? "Tampilkan kartu lain" : "Show a different set"}
-              className="flex h-11 w-11 items-center justify-center rounded-md border border-line bg-bg text-text-2 transition-colors duration-150 hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:w-9"
-            >
-              <ShuffleIcon />
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setIsFormOpen(true)}
-            className="min-h-11 rounded-md border border-accent bg-accent px-4 font-mono text-xs font-semibold text-bg transition-opacity duration-150 hover:opacity-90 sm:min-h-9"
-          >
-            {lang === "id" ? "Tinggalkan catatan" : "Leave a note"}
-          </button>
+        <div role="group" aria-label={c.board} className="flex flex-wrap gap-2">
+          {!bare && <button type="button" onClick={toss} className={quiet}>{c.toss}</button>}
+          {!bare && <button type="button" onClick={() => void load()} disabled={status === "loading"} className={quiet}>{c.others}</button>}
+          <button ref={opener} type="button" onClick={() => setWriting(true)} className="btn btn-sun cut cut-sm">{c.leave}</button>
         </div>
       </div>
 
-      {/* Physics Canvas Area */}
-      <div
-        ref={containerRef}
-        className={`relative w-full overflow-hidden rounded-lg border border-line bg-bg transition-[height] duration-500 ${cards.length === 0 ? "h-36" : "h-[480px]"}`}
-      >
-        <canvas ref={canvasRef} className="block h-full w-full cursor-grab active:cursor-grabbing" />
-
-        {cards.length === 0 && (
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 px-6 text-center">
-            <p className="text-sm text-text-2">
-              {lang === "id"
-                ? "Papannya masih kosong."
-                : "Nothing on the wall yet."}
-            </p>
-            <p className="font-mono text-xs text-text-2/70">
-              {lang === "id"
-                ? "Jadi yang pertama menempel catatan."
-                : "Be the first to pin something up."}
-            </p>
-          </div>
+      <div ref={wall} className="cut relative mt-8 h-[440px] w-full overflow-hidden bg-[#4b9cf2] dark:bg-[#1a2754] sm:h-[500px]">
+        {/* contrails, as on the ID card */}
+        <svg viewBox="0 0 1344 500" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full dark:opacity-25" fill="none" stroke="#fff" aria-hidden>
+          <path d="M-40 420C380 420 760 250 1420-40" strokeWidth="26" strokeOpacity=".5" />
+          <path d="M-40 510C430 510 850 330 1480 30" strokeWidth="26" strokeOpacity=".28" />
+          <path d="M-40 600C480 600 940 410 1540 110" strokeWidth="26" strokeOpacity=".14" />
+        </svg>
+        <canvas ref={canvas} data-cue={bare ? undefined : id ? "Geser atau buka" : "Move or open"} className={`absolute inset-0 h-full w-full select-none [-webkit-touch-callout:none] ${bare ? "pointer-events-none" : "cursor-grab active:cursor-grabbing"}`} aria-hidden />
+        {bare && status !== "loading" && (
+          <p className="absolute inset-0 flex items-center justify-center px-8 text-center text-2xl font-bold text-ink [text-wrap:balance] dark:text-white">
+            {status === "failed" ? c.failed : c.empty}
+          </p>
         )}
+        <ul className="sr-only" aria-label={c.list}>
+          {notes.map((n) => <li key={n.id}>{n.author}: {n.message}</li>)}
+        </ul>
       </div>
+      <p role="status" className="mt-4 min-h-6 text-base text-text-2">{posted ? c.posted : bare ? "" : <><span className="pointer-coarse:hidden">{c.hint}</span><span className="hidden pointer-coarse:inline">{c.hintTouch}</span></>}</p>
 
-      <p className="mt-2.5 font-mono text-xs text-text-2/70">
-        {lang === "id"
-          ? "Seret kartu untuk memindahkan · Klik untuk membaca"
-          : "Drag a card to move it · Click to read it"}
-      </p>
-
-      {/* Form & Drawing Pad Modal */}
-      {isFormOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-bg/80 backdrop-blur-sm overflow-y-auto">
-          <div className="relative w-full max-w-lg rounded-xl border border-line bg-surface p-5 sm:p-6 shadow-2xl my-auto">
-            <button
-              type="button"
-              onClick={() => setIsFormOpen(false)}
-              className="absolute top-4 right-4 text-sm text-text-2 hover:text-text"
-            >
-              ✕
-            </button>
-
-            <h4 className="font-mono text-base font-semibold tracking-tight text-text">
-              {lang === "id" ? "Buat Kartu Doodle & Feedback" : "Create Doodle Card & Feedback"}
-            </h4>
-            <p className="mt-1 text-xs text-text-2 mb-4">
-              {lang === "id"
-                ? "Gambar lukisan bebas di kanvas lalu isi masukanmu."
-                : "Draw a doodle on the canvas and submit your feedback."}
-            </p>
-
-            <form onSubmit={handleAddCard} className="space-y-4">
-              {/* Category Radio Selector */}
-              <div>
-                <label className="block font-mono text-xs text-text-2 mb-1.5">
-                  {lang === "id" ? "Kategori Masukan" : "Feedback Criteria"}
-                </label>
-                <div className="flex items-center gap-2.5 font-mono text-xs">
-                  {[
-                    { id: "Kritik", label: "Kritik", color: "text-rose-400 border-rose-500/30" },
-                    { id: "Saran", label: "Saran", color: "text-sky-400 border-sky-500/30" },
-                    { id: "Apresiasi", label: "Apresiasi", color: "text-emerald-400 border-emerald-500/30" },
-                  ].map((cat) => (
-                    <label
-                      key={cat.id}
-                      className={`flex cursor-pointer items-center gap-1.5 rounded border px-3 py-1.5 transition-colors ${
-                        category === cat.id
-                          ? "border-accent bg-accent/10 text-accent font-semibold"
-                          : "border-line text-text-2 hover:border-text-2"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="category"
-                        value={cat.id}
-                        checked={category === cat.id}
-                        onChange={(e) => setCategory(e.target.value)}
-                        className="sr-only"
-                      />
-                      <span>{cat.label}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              {/* Drawing Pad Canvas */}
-              <div>
-                <div className="flex items-center justify-between font-mono text-xs text-text-2 mb-1.5">
-                  <span>{lang === "id" ? "Kanvas coretan" : "Doodle canvas"}</span>
-                  <button
-                    type="button"
-                    onClick={clearDrawingCanvas}
-                    className="text-xs text-text-2 transition-colors hover:text-rose-400"
-                  >
-                    {lang === "id" ? "Hapus" : "Clear"}
-                  </button>
-                </div>
-
-                <div className="relative overflow-hidden rounded-lg border border-line bg-slate-200">
-                  <canvas
-                    ref={drawingCanvasRef}
-                    width={400}
-                    height={300}
-                    onMouseDown={startDrawing}
-                    onMouseUp={stopDrawing}
-                    onMouseLeave={stopDrawing}
-                    onMouseMove={draw}
-                    onTouchStart={startDrawing}
-                    onTouchEnd={stopDrawing}
-                    onTouchMove={draw}
-                    className="block w-full h-44 cursor-crosshair touch-none"
-                  />
-                </div>
-
-                {/* Color & Brush Palette Controls */}
-                <div className="mt-2.5 flex items-center justify-between flex-wrap gap-2">
-                  <div className="flex items-center gap-1.5">
-                    {["#0f172a", "#f43f5e", "#38bdf8", "#4ade80", "#facc15", "#a855f7"].map((color) => (
-                      <button
-                        key={color}
-                        type="button"
-                        onClick={() => setSelectedColor(color)}
-                        style={{ backgroundColor: color }}
-                        className={`h-6 w-6 rounded-full border border-white/20 transition-transform ${
-                          selectedColor === color ? "scale-125 ring-2 ring-accent" : "hover:scale-110"
-                        }`}
-                      />
-                    ))}
-                  </div>
-
-                  <div className="flex items-center gap-1.5 font-mono text-[11px] text-text-2">
-                    <span>Size:</span>
-                    {[2, 4, 8].map((size) => (
-                      <button
-                        key={size}
-                        type="button"
-                        onClick={() => setBrushSize(size)}
-                        className={`rounded border px-2 py-0.5 ${
-                          brushSize === size
-                            ? "border-accent bg-accent/10 text-accent font-bold"
-                            : "border-line text-text-2"
-                        }`}
-                      >
-                        {size === 2 ? "Fine" : size === 4 ? "Mid" : "Bold"}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Author & Message Inputs */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="author-input" className="block font-mono text-xs text-text-2 mb-1">
-                    {lang === "id" ? "Nama / Username" : "Name / Handle"}
-                  </label>
-                  <input
-                    id="author-input"
-                    type="text"
-                    value={author}
-                    onChange={(e) => setAuthor(e.target.value)}
-                    placeholder="@username"
-                    required
-                    className="w-full rounded-md border border-line bg-bg px-3 py-2 text-xs text-text placeholder:text-text-2/50 focus:border-accent focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="message-input" className="block font-mono text-xs text-text-2 mb-1">
-                    {lang === "id" ? "Pesan Singkat" : "Short Note"}
-                  </label>
-                  <input
-                    id="message-input"
-                    type="text"
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    placeholder={lang === "id" ? "Catatan masukan..." : "Short message..."}
-                    required
-                    className="w-full rounded-md border border-line bg-bg px-3 py-2 text-xs text-text placeholder:text-text-2/50 focus:border-accent focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              {saveError && (
-                <p
-                  role="alert"
-                  className="rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 font-mono text-xs text-rose-300"
-                >
-                  {lang === "id"
-                    ? "Gagal menyimpan. Coba lagi."
-                    : "Could not save. Try again."}{" "}
-                  <span className="text-rose-300/70">({saveError})</span>
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={isSaving}
-                className="mt-2 w-full rounded-md border border-accent bg-accent px-4 py-2.5 font-mono text-xs font-semibold text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {isSaving
-                  ? lang === "id"
-                    ? "Menyimpan…"
-                    : "Saving…"
-                  : lang === "id"
-                    ? "Tempel catatan"
-                    : "Pin the note"}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Read Note Expand Modal - Animates from origin card position */}
-      {selectedCard && (
-        <div
-          className={`fixed inset-0 z-50 flex items-center justify-center p-4 transition-colors duration-300 ${
-            isCardModalActive ? "bg-bg/85 backdrop-blur-sm" : "bg-transparent pointer-events-none"
-          }`}
-          onClick={closeCardModal}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              position: "fixed",
-              top: isCardModalActive ? "50%" : `${selectedCard.origin.y}px`,
-              left: isCardModalActive ? "50%" : `${selectedCard.origin.x}px`,
-              transform: isCardModalActive
-                ? "translate(-50%, -50%) rotate(0deg) scale(1)"
-                : `translate(-50%, -50%) rotate(${selectedCard.origin.angle}deg) scale(0.28)`,
-              opacity: isCardModalActive ? 1 : 0,
-              transition: "all 380ms cubic-bezier(0.16, 1, 0.3, 1)",
-              transformOrigin: "center center",
-            }}
-            className="w-full max-w-sm rounded-2xl border border-line bg-surface p-5 shadow-2xl overflow-hidden"
-          >
-            <button
-              type="button"
-              onClick={closeCardModal}
-              className="absolute top-4 right-4 z-10 rounded-full bg-bg/80 p-1.5 text-xs text-text-2 hover:text-text"
-            >
-              ✕
-            </button>
-
-            {/* Expanded Doodle Image */}
-            {selectedCard.data.drawingDataUrl && (
-              <div className="mb-4 overflow-hidden rounded-xl border border-line bg-slate-200">
-                <img
-                  src={selectedCard.data.drawingDataUrl}
-                  alt="Doodle"
-                  className="w-full h-56 object-cover"
-                />
-              </div>
-            )}
-
-            <div className="flex items-center justify-between font-mono text-xs text-text-2 mb-2">
-              <span className="font-semibold text-accent">[{selectedCard.data.category}]</span>
-              <span>{selectedCard.data.timestamp}</span>
-            </div>
-
-            <p className="text-base font-medium leading-relaxed text-text mb-4">
-              "{selectedCard.data.message}"
-            </p>
-
-            <div className="flex justify-between items-center border-t border-line pt-3 text-xs">
-              <span className="font-mono text-text-2">{lang === "id" ? "Oleh:" : "By:"}</span>
-              <span className="font-mono font-bold text-accent">{selectedCard.data.author}</span>
-            </div>
-          </div>
-        </div>
-      )}
+      {writing && <NoteForm copy={c} id={id} onClose={closeForm} onSaved={pin} />}
+      {reading && <NoteReader copy={c} id={id} note={reading} onClose={closeNote} />}
     </div>
+  );
+}
+
+type Copy = (typeof COPY)["en"];
+
+/** The dark layer behind both dialogs: closes on Escape and on a click beside the dialog. */
+function Layer({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return onClose();
+      const stops = e.key === "Tab" && card.current?.querySelectorAll<HTMLElement>("button:not(:disabled), input:checked, input:not([type=radio]), textarea");
+      if (!stops || !stops.length) return;
+      const first = stops[0], last = stops[stops.length - 1];
+      if (document.activeElement !== (e.shiftKey ? first : last)) return;
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
+  return createPortal(
+    <div
+      data-lenis-prevent
+      className="note-layer fixed inset-0 z-[80] flex overflow-y-auto overflow-x-clip bg-[#0a1230]/75 p-4 sm:p-8"
+      onPointerDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div ref={card} role="dialog" aria-modal="true" aria-label={label} className="note-card m-auto">{children}</div>
+    </div>,
+    document.body,
+  );
+}
+
+function Close({ label, onClose }: { label: string; onClose: () => void }) {
+  return (
+    <button type="button" aria-label={label} onClick={onClose} autoFocus className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-2 text-text transition-colors duration-150 hover:bg-line focus-visible:outline-2 focus-visible:outline-text">
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M5 5l14 14M19 5 5 19" /></svg>
+    </button>
+  );
+}
+
+function NoteReader({ copy: c, id, note, onClose }: { copy: Copy; id: boolean; note: Note; onClose: () => void }) {
+  const kind = KINDS.find((k) => k.id === note.category);
+  const drawing = note.drawingDataUrl?.startsWith("data:image/") ? note.drawingDataUrl : null;
+  return (
+    <Layer label={`${note.author}: ${note.message}`} onClose={onClose}>
+      <div className="cut w-[min(92vw,520px)] bg-bg text-text">
+        {drawing && <img src={drawing} alt={c.drawing(note.author)} width={800} height={600} className="aspect-[4/3] w-full bg-white object-cover" />}
+        <div className="h-2" style={{ backgroundColor: kind?.colour ?? "#cfdcec" }} />
+        <div className="flex items-start justify-between gap-5 p-6 sm:p-8">
+          <div className="min-w-0">
+            <p className="text-2xl font-bold leading-snug [overflow-wrap:anywhere]">{note.message}</p>
+            <p className="mt-4 text-base text-text-2 [overflow-wrap:anywhere]">{note.author}{kind && `, ${(id ? kind.idn : kind.en).toLowerCase()}`}</p>
+          </div>
+          <Close label={c.close} onClose={onClose} />
+        </div>
+      </div>
+    </Layer>
+  );
+}
+
+/** A sheet of paper with the folds of a paper plane marked on it. Sending folds it and it flies to the wall. */
+function NoteForm({ copy: c, id, onClose, onSaved }: { copy: Copy; id: boolean; onClose: () => void; onSaved: (note: Note) => void }) {
+  const pad = useRef<HTMLCanvasElement>(null);
+  const pen = useRef<{ x: number; y: number } | null>(null);
+  const [kind, setKind] = useState(KINDS[0].id);
+  const [ink, setInk] = useState(INKS[0].value);
+  const [width, setWidth] = useState(PENS[1].size);
+  const [drawn, setDrawn] = useState(false);
+  const [author, setAuthor] = useState("");
+  const [message, setMessage] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "flying" | "failed">("idle");
+  const busy = state === "sending" || state === "flying";
+
+  const stroke = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+    const g = pad.current?.getContext("2d");
+    if (!g) return;
+    g.strokeStyle = ink;
+    g.lineWidth = width;
+    g.lineCap = g.lineJoin = "round";
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x + 0.01, b.y); g.stroke();
+  };
+  const at = (e: PointerEvent<HTMLCanvasElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * PAD_W, y: ((e.clientY - r.top) / r.height) * PAD_H };
+  };
+  const down = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (busy) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    pen.current = at(e);
+    stroke(pen.current, pen.current);
+    setDrawn(true);
+  };
+  const move = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (!pen.current) return;
+    const p = at(e);
+    stroke(pen.current, p);
+    pen.current = p;
+  };
+  const lift = () => { pen.current = null; };
+  const clear = () => { pad.current?.getContext("2d")?.clearRect(0, 0, PAD_W, PAD_H); setDrawn(false); };
+
+  const picture = () => {
+    const out = document.createElement("canvas");
+    out.width = PAD_W / 2; out.height = PAD_H / 2;
+    const g = out.getContext("2d")!;
+    g.fillStyle = PAPER;
+    g.fillRect(0, 0, out.width, out.height);
+    g.imageSmoothingQuality = "high";
+    g.drawImage(pad.current!, 0, 0, out.width, out.height);
+    return out.toDataURL("image/webp", 0.8);
+  };
+
+  async function send(e: FormEvent) {
+    e.preventDefault();
+    if (!author.trim() || !message.trim() || busy) return;
+    const note: Note = {
+      id: `card_${Date.now()}`, category: kind, author: author.trim(), message: message.trim(),
+      timestamp: new Date().toISOString().slice(0, 10), drawingDataUrl: drawn ? picture() : undefined,
+    };
+    // Only claim success once it is stored: a failed save used to look fine and vanish on reload.
+    setState("sending");
+    try {
+      const res = await fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(note) });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) throw new Error("not saved");
+    } catch {
+      setState("failed");
+      return;
+    }
+    setState("flying");
+    window.setTimeout(() => onSaved(note), window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1500);
+  }
+
+  const field = "mt-1.5 block w-full bg-surface-2 px-4 py-3 text-lg text-text outline-2 outline-transparent transition-[outline-color] duration-150 focus:outline-[#1b74ee]";
+  const pick = (on: boolean) => `min-h-11 cursor-pointer px-3.5 text-base font-semibold transition-colors duration-150 ${on ? "bg-ink text-white dark:bg-white dark:text-ink" : "bg-surface-2 text-text hover:bg-line"}`;
+  return (
+    <Layer label={c.form} onClose={busy ? () => {} : onClose}>
+      <form onSubmit={send} className="w-[min(92vw,980px)] bg-bg p-5 text-text sm:p-8">
+        <div className="flex items-center justify-between gap-6">
+          <h3 className="text-[clamp(1.7rem,3vw,2.6rem)] leading-none">{c.form}</h3>
+          <Close label={c.close} onClose={onClose} />
+        </div>
+        <div className="mt-6 grid gap-7 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10">
+          <div>
+            <div className={`sheet relative aspect-[4/3] w-full bg-white ${state === "flying" ? "sheet-go" : ""}`}>
+              <svg viewBox="0 0 800 600" className="absolute inset-0 h-full w-full" fill="none" stroke="#d3dfee" strokeWidth="2" aria-hidden>
+                <path d="M0 300H800M800 300 500 0M800 300 500 600M800 300 0 60M800 300 0 540" />
+              </svg>
+              {!drawn && <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-lg font-semibold text-[#46547a]"><span className="bg-white px-3">{c.tapFirst}</span></p>}
+              <canvas ref={pad} width={PAD_W} height={PAD_H} role="img" aria-label={c.sheet} onPointerDown={down} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift} className="absolute inset-0 h-full w-full cursor-crosshair touch-none" />
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+              <div role="group" aria-label={c.ink} className="-ml-2 flex">
+                {INKS.map((k) => (
+                  <button key={k.value} type="button" aria-label={id ? k.idn : k.en} aria-pressed={ink === k.value} onClick={() => setInk(k.value)} className="flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-text">
+                    <span className={`block rounded-full outline-offset-2 transition-[width,height] duration-150 ${ink === k.value ? "h-7 w-7 outline-2 outline-text" : "h-5 w-5"}`} style={{ backgroundColor: k.value }} />
+                  </button>
+                ))}
+              </div>
+              <div role="group" aria-label={c.pen} className="flex gap-1">
+                {PENS.map((p) => <button key={p.size} type="button" aria-pressed={width === p.size} onClick={() => setWidth(p.size)} className={pick(width === p.size)}>{id ? p.idn : p.en}</button>)}
+                <button type="button" onClick={clear} disabled={!drawn} className="ml-1 min-h-11 px-2 text-base font-semibold underline decoration-2 underline-offset-4 disabled:opacity-40">{c.clear}</button>
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-col">
+            <fieldset>
+              <legend className="text-base font-semibold">{c.kind}</legend>
+              <div className="mt-1.5 flex flex-wrap gap-1">
+                {KINDS.map((k) => (
+                  <label key={k.id} className={`${pick(kind === k.id)} flex items-center gap-2.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-text`}>
+                    <input type="radio" name="kind" value={k.id} checked={kind === k.id} onChange={() => setKind(k.id)} className="sr-only" />
+                    <span className="h-3 w-3" style={{ backgroundColor: k.colour }} aria-hidden />
+                    {id ? k.idn : k.en}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <label className="mt-5 block text-base font-semibold">{c.name}<input className={field} value={author} onChange={(e) => setAuthor(e.target.value)} required maxLength={30} autoComplete="given-name" /></label>
+            <label className="mt-5 block text-base font-semibold">{c.message}<textarea className={`${field} resize-none`} rows={3} value={message} onChange={(e) => setMessage(e.target.value)} required maxLength={140} /></label>
+            <button type="submit" disabled={busy} className="btn btn-sun cut cut-sm mt-6 justify-center disabled:opacity-60">{busy ? c.sending : c.send}</button>
+            {state === "failed" && <p role="alert" className="mt-4 text-base font-semibold">{c.error}</p>}
+          </div>
+        </div>
+      </form>
+    </Layer>
   );
 }

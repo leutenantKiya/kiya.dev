@@ -22,3 +22,7 @@ next-env.d.ts
 
 # portfolio bot state (scripts/bot/github-sync.mjs)
 .bot-state/
+
+# notes and local tool settings, kept on disk but out of the repository
+PORTFOLIO_PLAN.md
+.claude/
