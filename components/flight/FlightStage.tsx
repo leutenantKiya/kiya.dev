@@ -54,6 +54,8 @@ export function FlightStage() {
 
     const read = () => {
       raf = 0;
+      // Leaving the page takes the elements away a moment before this listener is removed.
+      if (!veil.current) return;
       const vh = window.innerHeight;
       let best: HTMLElement | null = null;
       let most = 0;
@@ -70,7 +72,7 @@ export function FlightStage() {
         const meets = windows[i].previousElementSibling === windows[i - 1] && windows[i].dataset.act !== windows[i - 1].dataset.act;
         if (meets && top > 0 && top < 1) clear = Math.min(1, Math.max(0, (Math.abs(top - 0.5) - 0.05) / 0.3));
       }
-      veil.current!.style.opacity = String(clear * clear * (3 - 2 * clear));
+      veil.current.style.opacity = String(clear * clear * (3 - 2 * clear));
       setRunning(Boolean(best) && !document.hidden);
       if (best) {
         const next = best.dataset.act as Act;

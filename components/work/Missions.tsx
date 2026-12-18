@@ -35,6 +35,9 @@ export function Missions() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf = 0, before = 0, pos: number | null = null;
     const frame = (now: number) => {
+      // leaving the page takes the elements away a moment before this loop is stopped
+      const head = title.current;
+      if (!head || !el.isConnected) { raf = 0; return; }
       const dt = Math.min(0.12, (now - before) / 1000 || 0.016);
       before = now;
       const raw = (-el.getBoundingClientRect().top / window.innerHeight - REST) / STEP;
@@ -49,8 +52,8 @@ export function Missions() {
       setHeld(Math.abs(pos - near) < 0.36);
       // the heading belongs to the first stretch; after that the sky is the projects'
       const come = Math.min(1, Math.max(0, (pos + 0.85) / 0.4)), gone = Math.min(1, Math.max(0, (pos - 0.3) / 0.25));
-      title.current!.style.opacity = String(Math.min(come, 1 - gone));
-      title.current!.style.transform = `translateY(${-gone * 18}px)`;
+      head.style.opacity = String(Math.min(come, 1 - gone));
+      head.style.transform = `translateY(${-gone * 18}px)`;
       raf = pos === goal ? 0 : requestAnimationFrame(frame);
     };
     const wake = () => {

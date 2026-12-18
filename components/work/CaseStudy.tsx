@@ -1,6 +1,6 @@
 "use client";
 
-import { ViewTransition, useEffect, useRef, useState, type ReactNode } from "react";
+import { ViewTransition, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import Link from "next/link";
 import { getProject, getProjects } from "@/lib/projects";
 import { useLanguage } from "@/components/providers/LanguageProvider";
@@ -19,6 +19,9 @@ export function Id({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/** The dark button of the way back, light on the night theme. */
+const dark = "btn cut cut-sm bg-ink !pl-4 text-white hover:bg-[#26386e] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white dark:bg-white dark:text-ink dark:hover:bg-[#dbe6f4] dark:focus-visible:outline-ink";
+
 function BackArrow() {
   return (
     <svg aria-hidden width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square">
@@ -27,28 +30,37 @@ function BackArrow() {
   );
 }
 
+type AnchorRef = RefObject<HTMLAnchorElement | null>;
+
 /**
- * The way back once the link at the top has scrolled away. Where it would cover the text (below 1280px)
- * it only comes up while the reader scrolls back up, and at the end of the page.
+ * The way back between the two fixed ones: up once the link at the top has scrolled away, gone again
+ * when the one at the bottom comes into view. Where it would cover the text (below 1280px) it only
+ * comes up while the reader scrolls back up.
  */
-function BackFloat({ href, label, watch }: { href: string; label: string; watch: React.RefObject<HTMLAnchorElement | null> }) {
+function BackFloat({ href, label, top, bottom }: { href: string; label: string; top: AnchorRef; bottom: AnchorRef }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
-    const top = watch.current;
-    if (!top) return;
+    const first = top.current, last = bottom.current;
+    if (!first || !last) return;
     const wide = window.matchMedia("(min-width: 1280px)");
-    let past = false, up = false, last = window.scrollY;
+    let past = false, near = false, up = false, before = window.scrollY;
     const update = () => {
       const y = window.scrollY;
-      if (Math.abs(y - last) > 6) { up = y < last; last = y; }
-      const end = y + window.innerHeight > document.documentElement.scrollHeight - 320;
-      setOn(past && (wide.matches || up || end));
+      if (Math.abs(y - before) > 6) { up = y < before; before = y; }
+      setOn(past && !near && (wide.matches || up));
     };
-    const io = new IntersectionObserver(([e]) => { past = !e.isIntersecting && e.boundingClientRect.top < 0; update(); });
-    io.observe(top);
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.target === first) past = !e.isIntersecting && e.boundingClientRect.top < 0;
+        else near = e.isIntersecting || e.boundingClientRect.top < 0;
+      }
+      update();
+    });
+    io.observe(first);
+    io.observe(last);
     window.addEventListener("scroll", update, { passive: true });
     return () => { io.disconnect(); window.removeEventListener("scroll", update); };
-  }, [watch]);
+  }, [top, bottom]);
 
   return (
     <Link
@@ -56,7 +68,7 @@ function BackFloat({ href, label, watch }: { href: string; label: string; watch:
       data-on={on || undefined}
       aria-hidden={!on}
       tabIndex={on ? 0 : -1}
-      className="back-float btn cut cut-sm bg-ink !pl-4 text-white hover:bg-[#26386e] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white dark:bg-white dark:text-ink dark:hover:bg-[#dbe6f4] dark:focus-visible:outline-ink"
+      className={`back-float ${dark}`}
     >
       <BackArrow />
       {label}
@@ -81,6 +93,7 @@ export function CaseStudy({
   // back to this project's own place in the flight on the home page (Missions puts an anchor there)
   const back = project.featured ? `/#work-${slug}` : "/#work";
   const top = useRef<HTMLAnchorElement>(null);
+  const bottom = useRef<HTMLAnchorElement>(null);
   const still = project.previews?.[0] ?? (Array.isArray(project.preview) ? project.preview[0] : project.preview);
   // YouTube embeds in the page; anything else (an X post, say) is a link next to the repo.
   const youtube = project.video && /youtube\.com|youtu\.be/.test(project.video) ? project.video : null;
@@ -163,12 +176,13 @@ export function CaseStudy({
             <span className="mt-2 block text-base font-medium">{next.tagline}</span>
           </span>
         </Link>
+        <Link ref={bottom} href={back} className={`${dark} mt-6`}><BackArrow />{t.backToWork}</Link>
       </footer>
       </div>
     </div>
     </ViewTransition>
     {/* outside the header's view transition, so neither morphs with the page */}
-    <BackFloat href={back} label={t.backToWork} watch={top} />
+    <BackFloat href={back} label={t.backToWork} top={top} bottom={bottom} />
     <CaseStudyTree />
     </>
   );
