@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { useSeasonal } from "@/components/providers/SeasonalProvider";
 import { Clay, Gloss, Gold, GroundShadow, Halo, RETRO, StudioLights } from "./studio";
 import { useFrameloop } from "./useFrameloop";
+import { quietShaders } from "@/lib/gl";
 
 const TIERS = [
   { y: 0.35, r: 1.3, h: 1.35, color: RETRO.pine },
@@ -245,6 +246,7 @@ export default function ChristmasTree() {
   return (
     <div ref={wrapper} className="h-full w-full">
       <Canvas
+        onCreated={quietShaders}
         frameloop={frameloop}
         dpr={[1, 1.5]}
         // framed with room above the star, which bobs with the Float

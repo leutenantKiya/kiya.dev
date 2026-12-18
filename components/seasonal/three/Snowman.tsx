@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { useSeasonal } from "@/components/providers/SeasonalProvider";
 import { Clay, Gloss, GroundShadow, RETRO, StudioLights } from "./studio";
 import { useFrameloop } from "./useFrameloop";
+import { quietShaders } from "@/lib/gl";
 
 const SNOW = "#f7f3ea";
 const COAL = "#1c1917";
@@ -157,6 +158,7 @@ export default function Snowman({ onPoke }: { onPoke: () => void }) {
   return (
     <div ref={wrapper} className="h-full w-full">
       <Canvas
+        onCreated={quietShaders}
         frameloop={frameloop}
         dpr={[1, 1.5]}
         camera={{ position: [0, 0.6, 5], fov: 36 }}

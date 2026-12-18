@@ -15,6 +15,42 @@ const EYE = 0.56;
 /** The strip of jet pictures (see CursorJet): seven views from above, rolled from hard left to hard right. */
 const FRAMES = 7;
 
+type Pt = { x: number; y: number };
+type Along = Pt & { at: number };
+
+/**
+ * The route as points spaced along it, with the distance flown at each. Every leg is the same cubic the SVG
+ * draws (it leaves one mark straight down and arrives at the next straight down), so finding a point is a
+ * lookup here instead of a call into the browser, which measures the whole path again every time.
+ */
+function flatten(all: Pt[]): Along[] {
+  const out: Along[] = [{ ...all[0], at: 0 }];
+  let at = 0;
+  for (let i = 1; i < all.length; i++) {
+    const q = all[i - 1], p = all[i], mid = (q.y + p.y) / 2;
+    for (let s = 1; s <= 24; s++) {
+      const t = s / 24, u = 1 - t;
+      const x = (u * u * u + 3 * u * u * t) * q.x + (3 * u * t * t + t * t * t) * p.x;
+      const y = u * u * u * q.y + 3 * u * t * mid + t * t * t * p.y;
+      const last = out[out.length - 1];
+      at += Math.hypot(x - last.x, y - last.y);
+      out.push({ x, y, at });
+    }
+  }
+  return out;
+}
+
+/** The first index whose value reaches `v`, or the length when none does. */
+function reach(list: Along[], v: number, key: "at" | "y") {
+  let lo = 0, hi = list.length;
+  while (lo < hi) {
+    const m = (lo + hi) >> 1;
+    if (list[m][key] < v) lo = m + 1;
+    else hi = m;
+  }
+  return lo;
+}
+
 function Mark({ stop }: { stop: Stop }) {
   if (stop.medal) return <div className="stop-mark flex justify-center"><MedalArt medal={stop.medal} /></div>;
   if (stop.image) return <div className="stop-mark stop-round"><img src={stop.image} alt="" width={480} height={320} loading="lazy" className="h-full w-full object-cover" /></div>;
@@ -42,7 +78,7 @@ export function Journey() {
     const svg = box.querySelector("svg.route")!, jet = box.querySelector<HTMLElement>(".route-jet")!;
     const [ahead, left, right] = [...svg.querySelectorAll<SVGPathElement>("path")];
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let rows: HTMLElement[] = [], total = 1, table: { y: number; at: number }[] = [], centres: number[] = [];
+    let rows: HTMLElement[] = [], total = 1, table: Along[] = [], centres: number[] = [];
     let at = -1, bank = 0, raf = 0, before = 0;
 
     /** The path goes through the middle of every mark, leaving each one straight down. */
@@ -66,25 +102,35 @@ export function Journey() {
       svg.setAttribute("viewBox", `0 0 ${b.width} ${b.height}`);
       for (const p of [ahead, left, right]) p.setAttribute("d", d);
       total = ahead.getTotalLength();
-      table = Array.from({ length: 241 }, (_, i) => ({ at: (i / 240) * total, y: ahead.getPointAtLength((i / 240) * total).y }));
+      table = flatten(all);
+      // stretch the lookup to the browser's own length, so the contrails end exactly at the jet
+      const scale = total / Math.max(1, table[table.length - 1].at);
+      for (const p of table) p.at *= scale;
       for (const p of [left, right]) p.style.strokeDasharray = `${total} ${total}`;
       at = -1;
       wake();
     };
 
+    const pointAt = (d: number): Pt => {
+      const i = Math.min(table.length - 1, Math.max(1, reach(table, d, "at")));
+      const a = table[i - 1], b = table[i], k = Math.min(1, Math.max(0, (d - a.at) / Math.max(0.001, b.at - a.at)));
+      return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+    };
+
     const frame = (now: number) => {
+      if (!table.length) { raf = 0; return; }
       const dt = Math.min(0.05, (now - before) / 1000 || 0.016);
       before = now;
       const y = window.innerHeight * EYE - box.getBoundingClientRect().top;
-      const i = table.findIndex((p) => p.y >= y);
+      const found = reach(table, y, "y"), i = found < table.length ? found : -1;
       const b = table[i < 0 ? table.length - 1 : i], a = table[Math.max(0, (i < 0 ? table.length : i) - 1)];
       const goal = y <= table[0].y ? 0 : i < 0 ? total : a.at + (b.at - a.at) * ((y - a.y) / Math.max(0.01, b.y - a.y));
       if (at < 0 || reduced || Math.abs(goal - at) < 0.4) at = goal;
       else at += (goal - at) * (1 - Math.exp(-dt * 9));
 
-      const p = ahead.getPointAtLength(at), q = ahead.getPointAtLength(Math.min(total, at + 6)), o = ahead.getPointAtLength(Math.max(0, at - 6));
+      const p = pointAt(at), q = pointAt(Math.min(total, at + 6)), o = pointAt(Math.max(0, at - 6));
       const way = Math.atan2(q.y - o.y, q.x - o.x);
-      const far = ahead.getPointAtLength(Math.min(total, at + 90)), near = ahead.getPointAtLength(Math.min(total, at + 70));
+      const far = pointAt(Math.min(total, at + 90)), near = pointAt(Math.min(total, at + 70));
       let turn = Math.atan2(far.y - near.y, far.x - near.x) - way;
       turn = Math.atan2(Math.sin(turn), Math.cos(turn));
       bank += (Math.max(-1, Math.min(1, turn * 1.6)) - bank) * (1 - Math.exp(-dt * 6));

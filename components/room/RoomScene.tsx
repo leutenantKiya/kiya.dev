@@ -6,6 +6,7 @@ import { ContactShadows, RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import { useFrameloop } from "@/components/seasonal/three/useFrameloop";
 import data from "./room-parts.json";
+import { quietShaders } from "@/lib/gl";
 
 /**
  * Kiya's room: a cutaway corner diorama built from the img2threejs sculpt spec (.img2threejs/, kept out of
@@ -600,7 +601,7 @@ export default function RoomScene({
         shadows={!compact}
         camera={{ position: [-2.3, 2.45, 4.3], fov: 38, near: 0.02, far: 40 }}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-        onCreated={() => onReady?.()}
+        onCreated={(state) => { quietShaders(state); onReady?.(); }}
       >
         <Scene progress={progress} frame={frame} screens={screens} reduced={reduced} handlers={handlers} />
       </Canvas>

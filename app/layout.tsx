@@ -23,11 +23,8 @@ export const metadata: Metadata = {
   title: "Kiya, full-stack engineer and AI builder in Yogyakarta",
   description:
     "Antonius Kiya Ananda Derron is a full-stack engineer and Informatics student at UKDW, Yogyakarta. See Genesis Town, Lazy Builder and JustPush, with case studies and code.",
-  icons: {
-    icon: "/me.png",
-    shortcut: "/me.png",
-    apple: "/me.png",
-  },
+  // app/icon.png, a small copy of the portrait
+  icons: { icon: "/icon.png", apple: "/icon.png" },
 };
 
 const themeScript = `
@@ -54,9 +51,9 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const portraitSrc = fs.existsSync(
-    path.join(process.cwd(), "public", "me.png"),
+    path.join(process.cwd(), "public", "me.webp"),
   )
-    ? "/me.png"
+    ? "/me.webp"
     : null;
 
   // Font variables go on <html>: the theme's --font-* tokens resolve there, so on <body> they came out empty.

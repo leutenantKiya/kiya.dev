@@ -76,17 +76,27 @@ export function RoomDive() {
     return () => ro.disconnect();
   }, []);
 
-  // Mount the canvas only once the section is close, so the hero loads alone.
+  // Build the room only once the visitor is a couple of screens away, so the first visit never pays for it,
+  // and in a quiet moment if one comes (a pause in the scroll), so it doesn't catch them mid-swipe.
   useEffect(() => {
     const el = section.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "100% 0px" });
+    let cancel: (() => void) | null = null;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting || cancel) return;
+      io.disconnect();
+      if (typeof window.requestIdleCallback === "function") {
+        const id = window.requestIdleCallback(() => setNear(true), { timeout: 1200 });
+        cancel = () => window.cancelIdleCallback(id);
+      } else {
+        const id = window.setTimeout(() => setNear(true), 200);
+        cancel = () => window.clearTimeout(id);
+      }
+    }, { rootMargin: "220% 0px" });
     io.observe(el);
-    // Otherwise build it while the visitor is still reading the hero, not in the middle of their scroll.
-    const early = window.setTimeout(() => setNear(true), 4500);
     return () => {
       io.disconnect();
-      window.clearTimeout(early);
+      cancel?.();
     };
   }, []);
 

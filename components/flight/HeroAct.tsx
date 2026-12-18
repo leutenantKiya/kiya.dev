@@ -49,7 +49,7 @@ export function HeroAct() {
   const aspect = size.width / size.height;
   const tall = aspect < 0.95;
 
-  const portrait = useTexture("/me.png");
+  const portrait = useTexture("/me.webp");
   useEffect(() => {
     portrait.colorSpace = THREE.SRGBColorSpace;
     portrait.anisotropy = 8;

@@ -9,6 +9,7 @@ import { LandingAct } from "./LandingAct";
 import { MissionsAct } from "./MissionsAct";
 import { SkillsAct } from "./SkillsAct";
 import { flight, type Act } from "./store";
+import { quietShaders } from "@/lib/gl";
 
 const HAZE: Record<Act, [number, number]> = { hero: [190, 900], missions: [60, 210], skills: [120, 400], landing: [160, 700] };
 
@@ -74,8 +75,9 @@ function Ready({ onReady }: { onReady: () => void }) {
 
 /**
  * Uploads the later scenes before they are needed. The first draw of a scene compiles its shaders and
- * sends its textures, which would otherwise stall the scroll as it comes into view. Each one is drawn
- * once, into a single pixel, one scene per frame, while the hero is still showing.
+ * sends its textures, which would otherwise stall the scroll as it comes into view. The shaders compile
+ * in the background, the pictures go up one per frame, then each scene is drawn once into a single
+ * pixel, one per frame, while the hero is still showing.
  */
 function Warm() {
   const { gl, scene, camera } = useThree();
@@ -84,9 +86,25 @@ function Warm() {
     let live = true;
     let raf = 0;
     const groups = [...acts.current!.children];
+    const pictures = new Set<THREE.Texture>();
+    for (const g of groups) g.traverse((o) => {
+      const m = (o as THREE.Mesh).material;
+      for (const mat of Array.isArray(m) ? m : m ? [m] : []) {
+        const fields = [...Object.values(mat), ...Object.values((mat as THREE.ShaderMaterial).uniforms ?? {}).map((u) => u.value)];
+        for (const v of fields) if (v instanceof THREE.Texture) pictures.add(v);
+      }
+    });
+    const queue = [...pictures];
     const next = () => {
+      if (!live) return;
+      const picture = queue.shift();
+      if (picture) {
+        if (flight.act === "hero") gl.initTexture(picture);
+        raf = requestAnimationFrame(next);
+        return;
+      }
       const g = groups.shift();
-      if (!live || !g) return;
+      if (!g) return;
       if (flight.act === "hero") {
         const shown = g.visible;
         const culled: THREE.Object3D[] = [];
@@ -119,6 +137,7 @@ function Warm() {
 export default function FlightCanvas({ running, beyond, onReady }: { running: boolean; beyond: boolean; onReady: () => void }) {
   return (
     <Canvas
+      onCreated={quietShaders}
       flat
       dpr={[1, 1.5]}
       frameloop={running ? "always" : "never"}

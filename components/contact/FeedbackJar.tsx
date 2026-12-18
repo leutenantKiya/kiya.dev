@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
-import Matter from "matter-js";
+import type Matter from "matter-js";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 
 type Note = {
@@ -136,6 +136,8 @@ export default function FeedbackJar() {
   const c = COPY[id ? "id" : "en"];
   const wall = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  /** matter-js, fetched once the wall is near. */
+  const lib = useRef<typeof Matter | null>(null);
   const engine = useRef<Matter.Engine | null>(null);
   const bodies = useRef<NoteBody[]>([]);
   const walls = useRef<Matter.Body[]>([]);
@@ -161,20 +163,22 @@ export default function FeedbackJar() {
   }, []);
 
   const drop = useCallback((note: Note, x: number, y: number) => {
-    if (!engine.current) return;
+    const M = lib.current;
+    if (!engine.current || !M) return;
     const n = noteSize();
-    const body: NoteBody = Matter.Bodies.rectangle(x, y, n.w, n.h, {
+    const body: NoteBody = M.Bodies.rectangle(x, y, n.w, n.h, {
       label: "note", friction: 0.85, frictionStatic: 1, frictionAir: 0.05, restitution: 0.08, density: 0.0008, angle: (Math.random() - 0.5) * 0.3,
     });
     body.note = note;
     bodies.current.push(body);
-    Matter.Composite.add(engine.current.world, body);
+    M.Composite.add(engine.current.world, body);
     return body;
   }, []);
 
   const show = useCallback((list: Note[]) => {
-    if (!engine.current) return;
-    bodies.current.forEach((b) => Matter.Composite.remove(engine.current!.world, b));
+    const M = lib.current;
+    if (!engine.current || !M) return;
+    bodies.current.forEach((b) => M.Composite.remove(engine.current!.world, b));
     bodies.current = [];
     setNotes(list);
     const { w } = size.current;
@@ -201,182 +205,203 @@ export default function FeedbackJar() {
     }
   }, [room, show]);
 
-  // The physics and the drawing loop. Both rest while the wall is off screen.
+  // The physics and the drawing loop. The library and the notes are only fetched once the wall is a couple of
+  // screens away, so the first visit never pays for them, and both rest while the wall is off screen.
   useEffect(() => {
     const el = canvas.current, box = wall.current;
     const g = el?.getContext("2d");
     if (!el || !box || !g) return;
-    const { Engine, Runner, Mouse, MouseConstraint, Composite, Bodies, Query } = Matter;
-    const family = getComputedStyle(document.body).fontFamily || "sans-serif";
-    const eng = Engine.create({ positionIterations: 10, velocityIterations: 10, gravity: { x: 0, y: 0.7, scale: 0.001 } });
-    engine.current = eng;
+    let stop: (() => void) | undefined, gone = false;
 
-    const fit = () => {
-      const w = box.clientWidth, h = box.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
-      if (w === size.current.w && h === size.current.h && dpr === size.current.dpr) return;
-      size.current = { w, h, dpr };
-      el.width = w * dpr; el.height = h * dpr;
-      el.setAttribute("data-pixel-ratio", String(dpr));
-      sprites.current.clear();
-      Composite.remove(eng.world, walls.current);
-      const fixed = { isStatic: true, friction: 0.9 };
-      // The ceiling sits above the frame: notes fall in, but can't be thrown out.
-      walls.current = [
-        Bodies.rectangle(w / 2, h + 100, w * 3, 200, fixed),
-        Bodies.rectangle(-100, h / 2, 200, h * 6, fixed),
-        Bodies.rectangle(w + 100, h / 2, 200, h * 6, fixed),
-        Bodies.rectangle(w / 2, -h - 400, w * 3, 200, fixed),
-      ];
-      Composite.add(eng.world, walls.current);
-      for (const b of bodies.current) Matter.Body.setPosition(b, { x: Math.min(w - 60, Math.max(60, b.position.x)), y: Math.min(h - 60, b.position.y) });
-    };
-    fit();
+    const start = (M: typeof Matter) => {
+      lib.current = M;
+      const { Engine, Runner, Mouse, MouseConstraint, Composite, Bodies, Query } = M;
+      const family = getComputedStyle(document.body).fontFamily || "sans-serif";
+      const eng = Engine.create({ positionIterations: 10, velocityIterations: 10, gravity: { x: 0, y: 0.7, scale: 0.001 } });
+      engine.current = eng;
 
-    const mouse = Mouse.create(el);
-    const grip = MouseConstraint.create(eng, { mouse, constraint: { stiffness: 0.2, damping: 0.12, render: { visible: false } } });
-    Composite.add(eng.world, grip);
-    // Matter swallows every wheel and touch on its element, which traps the page's own scroll. Give the wheel
-    // back entirely. On a phone the notes fill the wall, so a swipe always scrolls the page, and a note is only
-    // picked up after it has been held for a moment.
-    const raw = mouse as unknown as Record<"mousewheel" | "mousedown" | "mousemove" | "mouseup", EventListener>;
-    el.removeEventListener("wheel", raw.mousewheel);
-    el.removeEventListener("touchstart", raw.mousedown);
-    el.removeEventListener("touchmove", raw.mousemove);
-    el.removeEventListener("touchend", raw.mouseup);
+      const fit = () => {
+        const w = box.clientWidth, h = box.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+        if (w === size.current.w && h === size.current.h && dpr === size.current.dpr) return;
+        size.current = { w, h, dpr };
+        el.width = w * dpr; el.height = h * dpr;
+        el.setAttribute("data-pixel-ratio", String(dpr));
+        sprites.current.clear();
+        Composite.remove(eng.world, walls.current);
+        const fixed = { isStatic: true, friction: 0.9 };
+        // The ceiling sits above the frame: notes fall in, but can't be thrown out.
+        walls.current = [
+          Bodies.rectangle(w / 2, h + 100, w * 3, 200, fixed),
+          Bodies.rectangle(-100, h / 2, 200, h * 6, fixed),
+          Bodies.rectangle(w + 100, h / 2, 200, h * 6, fixed),
+          Bodies.rectangle(w / 2, -h - 400, w * 3, 200, fixed),
+        ];
+        Composite.add(eng.world, walls.current);
+        for (const b of bodies.current) M.Body.setPosition(b, { x: Math.min(w - 60, Math.max(60, b.position.x)), y: Math.min(h - 60, b.position.y) });
+      };
+      fit();
 
-    const under = (x: number, y: number) => {
-      const r = el.getBoundingClientRect();
-      return Query.point(bodies.current, { x: x - r.left, y: y - r.top }).at(-1) as NoteBody | undefined;
-    };
-    let press: { x: number; y: number; t: number; body: NoteBody } | null = null;
-    const begin = (x: number, y: number) => { const body = under(x, y); press = body ? { x, y, t: performance.now(), body } : null; return Boolean(body); };
-    const finish = (x: number, y: number) => {
-      if (press && Math.hypot(x - press.x, y - press.y) < 8 && performance.now() - press.t < 400) setReading(press.body.note ?? null);
-      press = null;
-    };
-    let held = false;
-    let hold = 0;
-    const touchStart = (e: TouchEvent) => {
-      window.clearTimeout(hold);
-      const p = e.changedTouches[0];
-      if (e.touches.length > 1 || !begin(p.clientX, p.clientY)) return;
-      hold = window.setTimeout(() => { held = true; raw.mousedown(e); }, HOLD);
-    };
-    const touchMove = (e: TouchEvent) => {
-      if (held) { raw.mousemove(e); return; }
-      const p = e.changedTouches[0];
-      if (press && Math.hypot(p.clientX - press.x, p.clientY - press.y) > 8) { window.clearTimeout(hold); press = null; }
-    };
-    const touchEnd = (e: TouchEvent) => {
-      window.clearTimeout(hold);
-      if (held) raw.mouseup(e);
-      held = false;
-      if (!press) return;
-      e.preventDefault(); // no second, simulated click
-      const p = e.changedTouches[0];
-      finish(p.clientX, p.clientY);
-    };
-    const touchCancel = () => { window.clearTimeout(hold); held = false; press = null; mouse.button = -1; };
-    const noMenu = (e: Event) => { if (press) e.preventDefault(); }; // holding is how a note is picked up
-    const mouseDown = (e: MouseEvent) => void begin(e.clientX, e.clientY);
-    const mouseUp = (e: MouseEvent) => finish(e.clientX, e.clientY);
-    const release = () => { mouse.button = -1; };
-    el.addEventListener("touchstart", touchStart, { passive: false });
-    el.addEventListener("touchmove", touchMove, { passive: false });
-    el.addEventListener("touchend", touchEnd, { passive: false });
-    el.addEventListener("touchcancel", touchCancel);
-    el.addEventListener("contextmenu", noMenu);
-    el.addEventListener("mousedown", mouseDown);
-    el.addEventListener("mouseup", mouseUp);
-    window.addEventListener("mouseup", release);
+      const mouse = Mouse.create(el);
+      const grip = MouseConstraint.create(eng, { mouse, constraint: { stiffness: 0.2, damping: 0.12, render: { visible: false } } });
+      Composite.add(eng.world, grip);
+      // Matter swallows every wheel and touch on its element, which traps the page's own scroll. Give the wheel
+      // back entirely. On a phone the notes fill the wall, so a swipe always scrolls the page, and a note is only
+      // picked up after it has been held for a moment.
+      const raw = mouse as unknown as Record<"mousewheel" | "mousedown" | "mousemove" | "mouseup", EventListener>;
+      el.removeEventListener("wheel", raw.mousewheel);
+      el.removeEventListener("touchstart", raw.mousedown);
+      el.removeEventListener("touchmove", raw.mousemove);
+      el.removeEventListener("touchend", raw.mouseup);
 
-    const picture = (note: Note) => {
-      const src = note.drawingDataUrl;
-      if (!src?.startsWith("data:image/")) return null;
-      let img = pictures.current.get(note.id);
-      if (!img) {
-        img = new Image();
-        img.onload = () => sprites.current.delete(note.id);
-        img.src = src;
-        pictures.current.set(note.id, img);
-      }
-      return img.complete && img.naturalWidth ? img : null;
-    };
+      const under = (x: number, y: number) => {
+        const r = el.getBoundingClientRect();
+        return Query.point(bodies.current, { x: x - r.left, y: y - r.top }).at(-1) as NoteBody | undefined;
+      };
+      let press: { x: number; y: number; t: number; body: NoteBody } | null = null;
+      const begin = (x: number, y: number) => { const body = under(x, y); press = body ? { x, y, t: performance.now(), body } : null; return Boolean(body); };
+      const finish = (x: number, y: number) => {
+        if (press && Math.hypot(x - press.x, y - press.y) < 8 && performance.now() - press.t < 400) setReading(press.body.note ?? null);
+        press = null;
+      };
+      let held = false;
+      let hold = 0;
+      const touchStart = (e: TouchEvent) => {
+        window.clearTimeout(hold);
+        const p = e.changedTouches[0];
+        if (e.touches.length > 1 || !begin(p.clientX, p.clientY)) return;
+        hold = window.setTimeout(() => { held = true; raw.mousedown(e); }, HOLD);
+      };
+      const touchMove = (e: TouchEvent) => {
+        if (held) { raw.mousemove(e); return; }
+        const p = e.changedTouches[0];
+        if (press && Math.hypot(p.clientX - press.x, p.clientY - press.y) > 8) { window.clearTimeout(hold); press = null; }
+      };
+      const touchEnd = (e: TouchEvent) => {
+        window.clearTimeout(hold);
+        if (held) raw.mouseup(e);
+        held = false;
+        if (!press) return;
+        e.preventDefault(); // no second, simulated click
+        const p = e.changedTouches[0];
+        finish(p.clientX, p.clientY);
+      };
+      const touchCancel = () => { window.clearTimeout(hold); held = false; press = null; mouse.button = -1; };
+      const noMenu = (e: Event) => { if (press) e.preventDefault(); }; // holding is how a note is picked up
+      const mouseDown = (e: MouseEvent) => void begin(e.clientX, e.clientY);
+      const mouseUp = (e: MouseEvent) => finish(e.clientX, e.clientY);
+      const release = () => { mouse.button = -1; };
+      el.addEventListener("touchstart", touchStart, { passive: false });
+      el.addEventListener("touchmove", touchMove, { passive: false });
+      el.addEventListener("touchend", touchEnd, { passive: false });
+      el.addEventListener("touchcancel", touchCancel);
+      el.addEventListener("contextmenu", noMenu);
+      el.addEventListener("mousedown", mouseDown);
+      el.addEventListener("mouseup", mouseUp);
+      window.addEventListener("mouseup", release);
 
-    const runner = Runner.create();
-    let frame = 0;
-    const draw = () => {
-      frame = requestAnimationFrame(draw);
-      const { w, h, dpr } = size.current;
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.clearRect(0, 0, w, h);
-      const n = noteSize();
-      for (const b of bodies.current) {
-        if (!b.note) continue;
-        let sprite = sprites.current.get(b.note.id);
-        if (!sprite) { sprite = paintNote(b.note, n.w, n.h, dpr, family, picture(b.note)); sprites.current.set(b.note.id, sprite); }
-        g.save();
-        g.translate(b.position.x, b.position.y);
-        g.rotate(b.angle);
-        g.drawImage(sprite, -n.w / 2 - EDGE, -n.h / 2 - EDGE, n.w + EDGE * 2, n.h + EDGE * 2);
-        const left = (b.ringUntil ?? 0) - Date.now();
-        if (left > 0) {
-          g.globalAlpha = Math.min(1, left / 1200);
-          g.strokeStyle = "#ffc83d";
-          g.lineWidth = 4;
-          g.strokeRect(-n.w / 2 - 5, -n.h / 2 - 5, n.w + 10, n.h + 10);
+      const picture = (note: Note) => {
+        const src = note.drawingDataUrl;
+        if (!src?.startsWith("data:image/")) return null;
+        let img = pictures.current.get(note.id);
+        if (!img) {
+          img = new Image();
+          img.onload = () => sprites.current.delete(note.id);
+          img.src = src;
+          pictures.current.set(note.id, img);
         }
-        g.restore();
-      }
-    };
-    const watch = new IntersectionObserver(([e]) => {
-      cancelAnimationFrame(frame);
-      Runner.stop(runner);
-      if (e.isIntersecting) { Runner.run(runner, eng); draw(); }
-    });
-    watch.observe(box);
-    const resize = new ResizeObserver(fit);
-    resize.observe(box);
-    void load();
+        return img.complete && img.naturalWidth ? img : null;
+      };
 
+      const runner = Runner.create();
+      let frame = 0;
+      const draw = () => {
+        frame = requestAnimationFrame(draw);
+        const { w, h, dpr } = size.current;
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.clearRect(0, 0, w, h);
+        const n = noteSize();
+        for (const b of bodies.current) {
+          if (!b.note) continue;
+          let sprite = sprites.current.get(b.note.id);
+          if (!sprite) { sprite = paintNote(b.note, n.w, n.h, dpr, family, picture(b.note)); sprites.current.set(b.note.id, sprite); }
+          g.save();
+          g.translate(b.position.x, b.position.y);
+          g.rotate(b.angle);
+          g.drawImage(sprite, -n.w / 2 - EDGE, -n.h / 2 - EDGE, n.w + EDGE * 2, n.h + EDGE * 2);
+          const left = (b.ringUntil ?? 0) - Date.now();
+          if (left > 0) {
+            g.globalAlpha = Math.min(1, left / 1200);
+            g.strokeStyle = "#ffc83d";
+            g.lineWidth = 4;
+            g.strokeRect(-n.w / 2 - 5, -n.h / 2 - 5, n.w + 10, n.h + 10);
+          }
+          g.restore();
+        }
+      };
+      const watch = new IntersectionObserver(([e]) => {
+        cancelAnimationFrame(frame);
+        Runner.stop(runner);
+        if (e.isIntersecting) { Runner.run(runner, eng); draw(); }
+      });
+      watch.observe(box);
+      const resize = new ResizeObserver(fit);
+      resize.observe(box);
+      void load();
+
+      return () => {
+        watch.disconnect();
+        resize.disconnect();
+        cancelAnimationFrame(frame);
+        Runner.stop(runner);
+        Engine.clear(eng);
+        el.removeEventListener("touchstart", touchStart);
+        el.removeEventListener("touchmove", touchMove);
+        el.removeEventListener("touchend", touchEnd);
+        window.clearTimeout(hold);
+        el.removeEventListener("touchcancel", touchCancel);
+        el.removeEventListener("contextmenu", noMenu);
+        el.removeEventListener("mousedown", mouseDown);
+        el.removeEventListener("mouseup", mouseUp);
+        el.removeEventListener("mousemove", raw.mousemove);
+        el.removeEventListener("mousedown", raw.mousedown);
+        el.removeEventListener("mouseup", raw.mouseup);
+        window.removeEventListener("mouseup", release);
+        bodies.current = [];
+        walls.current = [];
+        size.current = { w: 0, h: 0, dpr: 1 };
+        engine.current = null;
+      };
+    };
+
+    const near = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      near.disconnect();
+      import("matter-js").then(({ default: M }) => { if (!gone) stop = start(M); }, () => setStatus("failed"));
+    }, { rootMargin: "200% 0px" });
+    near.observe(box);
     return () => {
-      watch.disconnect();
-      resize.disconnect();
-      cancelAnimationFrame(frame);
-      Runner.stop(runner);
-      Engine.clear(eng);
-      el.removeEventListener("touchstart", touchStart);
-      el.removeEventListener("touchmove", touchMove);
-      el.removeEventListener("touchend", touchEnd);
-      window.clearTimeout(hold);
-      el.removeEventListener("touchcancel", touchCancel);
-      el.removeEventListener("contextmenu", noMenu);
-      el.removeEventListener("mousedown", mouseDown);
-      el.removeEventListener("mouseup", mouseUp);
-      el.removeEventListener("mousemove", raw.mousemove);
-      el.removeEventListener("mousedown", raw.mousedown);
-      el.removeEventListener("mouseup", raw.mouseup);
-      window.removeEventListener("mouseup", release);
-      bodies.current = [];
-      walls.current = [];
-      size.current = { w: 0, h: 0, dpr: 1 };
-      engine.current = null;
+      gone = true;
+      near.disconnect();
+      stop?.();
+      lib.current = null;
     };
   }, [load]);
 
   const toss = () => {
+    const M = lib.current;
+    if (!M) return;
     for (const b of bodies.current) {
-      Matter.Body.setVelocity(b, { x: (Math.random() - 0.5) * 16, y: -10 - Math.random() * 8 });
-      Matter.Body.setAngularVelocity(b, (Math.random() - 0.5) * 0.16);
+      M.Body.setVelocity(b, { x: (Math.random() - 0.5) * 16, y: -10 - Math.random() * 8 });
+      M.Body.setAngularVelocity(b, (Math.random() - 0.5) * 0.16);
     }
   };
 
   // The wall holds a fixed number of notes: a new one takes the oldest down.
   const pin = (note: Note) => {
     const limit = room();
-    while (bodies.current.length >= limit && engine.current) {
+    while (bodies.current.length >= limit && engine.current && lib.current) {
       const old = bodies.current.shift();
-      if (old) Matter.Composite.remove(engine.current.world, old);
+      if (old) lib.current.Composite.remove(engine.current.world, old);
     }
     setNotes((list) => [note, ...list].slice(0, limit));
     setTotal((n) => n + 1);

@@ -49,7 +49,7 @@ function IdCard() {
             </dl>
           </div>
         </div>
-        <img src="/me.png" alt={`Portrait of ${profile.name}`} width={520} height={848} loading="lazy" className="id-man" />
+        <img src="/me.webp" alt={`Portrait of ${profile.name}`} width={520} height={848} loading="lazy" className="id-man" />
       </div>
     </div>
   );

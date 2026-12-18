@@ -132,7 +132,7 @@
     "demo": null,
     "role": "3-person team, 2-day build",
     "role_id": "Tim tiga orang, dibangun dalam 2 hari",
-    "preview": "/justpush.png",
+    "preview": "/justpush.webp",
     "files": [
       {
         "name": "ImporterComponent.tsx",
@@ -188,7 +188,7 @@
     "demo": null,
     "role": "University team project",
     "role_id": "Proyek tim kampus",
-    "preview": "/nutrify.png",
+    "preview": "/nutrify.webp",
     "video": "https://www.youtube.com/embed/wYNaFmtoohQ?si=8Qwdrf_caLgc57WZ",
     "files": [
       {
@@ -232,13 +232,13 @@
     "demo": null,
     "role": "University team project",
     "role_id": "Proyek tim kampus",
-    "preview": "/AILY4.png",
+    "preview": "/AILY4.webp",
     "previews": [
-      "/AILY4.png",
-      "/AILY5.png",
-      "/AILY3.png",
-      "/AILY2.png",
-      "/AILY1.png"
+      "/AILY4.webp",
+      "/AILY5.webp",
+      "/AILY3.webp",
+      "/AILY2.webp",
+      "/AILY1.webp"
     ],
     "files": [
       {
