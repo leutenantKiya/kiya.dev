@@ -2,25 +2,26 @@ import { CaseStudy, En, Id } from "@/components/work/CaseStudy";
 import { Room } from "@/components/work/Room";
 
 export const metadata = {
-  title: "AILY — Intent-routed e-commerce chatbot | Kiya",
+  title: "AILY, a store chatbot with eleven handlers | Kiya",
   description:
-    "Case study: an NLP service that routes customer messages to eleven specialized handlers. FastAPI + JavaFX + JDBC.",
+    "Case study: an NLP service that reads a customer's message and hands it to one of eleven handlers. FastAPI, JavaFX and JDBC.",
 };
 
 <CaseStudy slug="aily">
 
 <En>
-**In ten seconds:** most store questions are routine, but answering them still takes
-staff. AILY parses natural-language messages and routes each one to the right
-handler — product search, cart, checkout, order tracking — and answers automatically.
-Python NLP service, Java desktop client, SQL storage.
+Most of what customers ask a shop is routine, and someone still has to answer it. AILY reads
+a customer's message, works out what they want, and hands it to one of eleven handlers, such
+as product search, cart, checkout or order tracking. The NLP service is Python, the desktop
+client is Java, and the data sits in SQL.
 
 <Room title="Problem">
 
 
-E-commerce support is dominated by a small set of repetitive intents: where is my
-order, do you have X, how do I pay. Humans answering those don't scale, and generic
-chatbots that try to handle everything in one blob fail unpredictably.
+Most e-commerce support comes down to a few questions asked over and over: where is my
+order, do you have this in stock, how do I pay. Answering them by hand takes more staff as
+the store grows. A chatbot that tries to cover everything with one model is hard to predict
+when it gets something wrong.
 
 
 </Room>
@@ -28,11 +29,11 @@ chatbots that try to handle everything in one blob fail unpredictably.
 <Room title="Solution">
 
 
-A pipeline with one job per stage:
+Each stage of the pipeline does one job:
 
 ```text
 User / Admin input
-  → FastAPI endpoint  (role-separated: /aily/user/…  /aily/admin/…)
+  → FastAPI endpoint  (one per role: /aily/user/…  /aily/admin/…)
   → key validation    (id + public key per role; invalid → rejected)
   → NLP processing
   → intent router
@@ -40,26 +41,27 @@ User / Admin input
   → response
 ```
 
-Eleven specialized handlers, each owning one intent family: FAQ, product search,
-product detail, cart, checkout, order status, order processing, logistics tracking,
-store profile, admin product CRUD, and a fallback for anything unparseable. User and
-admin traffic enter through separate authenticated endpoints — an admin managing the
-catalog goes through the same NLP front door as a customer asking about shipping.
+There is one handler per kind of request: FAQ, product search, product detail, cart,
+checkout, order status, order processing, logistics tracking, store profile, product
+management for admins, and a fallback for messages the parser can't place. Customers and
+admins come in through separate endpoints with their own keys, then go through the same NLP
+step. An admin adding a product talks to AILY the same way a customer asks about shipping.
 
 
 </Room>
 
-<Room title="Decisions & tradeoffs">
+<Room title="Decisions and tradeoffs">
 
 
-- **Router + handlers over one model.** Decomposing by intent makes each handler
-  small, testable, and independently replaceable — and the fallback handler makes the
-  failure mode explicit instead of hallucinated.
-- **Cross-language by contract.** The Python NLP service and the JavaFX client meet at
-  a plain HTTP API — each side uses the language that suits it (Python for NLP, Java
-  for the coursework's desktop requirements).
-- **Key-per-role auth.** Simple id + public-key validation separates user and admin
-  capabilities at the entry point, before any intent logic runs.
+- **A router and small handlers instead of one model.** Each handler covers one kind of
+  request, so it can be tested and replaced on its own. When nothing matches, the fallback
+  handler answers, so a miss is easy to see.
+- **Two languages, one HTTP contract.** The Python NLP service and the JavaFX client only
+  talk over a plain HTTP API. Python suits the language work, and the course asked for a
+  Java desktop app.
+- **A key per role.** Every request carries an id and a public key for its role. The
+  endpoint checks them before any intent logic runs, which keeps customer and admin actions
+  apart from the first step.
 
 
 </Room>
@@ -67,21 +69,27 @@ catalog goes through the same NLP front door as a customer asking about shipping
 <Room title="Status">
 
 
-University team project, presented architecture-first: the intent-router design is the
-substance here. The repo shows a staged build plan with substantial Java and Python
-implementation; no deployment or usage metrics.
+A university team project. The part worth reading is the router design. The repository has
+a staged build plan and a good amount of working Java and Python. There are no deployment or
+usage figures.
 
 </Room>
 
 </En>
 
 <Id>
-**Dalam sepuluh detik:** sebagian besar pertanyaan pelanggan toko bersifat rutin, tetapi tetap membutuhkan staf untuk menjawabnya. AILY menganalisis pesan bahasa alami dan mengarahkan masing-masing pesan ke handler yang tepat — pencarian produk, keranjang, pembayaran, hingga pelacakan pesanan — dan menjawab secara otomatis. Layanan NLP Python, klien desktop Java, penyimpanan SQL.
+Sebagian besar pertanyaan pelanggan toko itu rutin, tapi tetap harus ada yang menjawab. AILY
+membaca pesan pelanggan, menangkap maksudnya, lalu meneruskannya ke salah satu dari sebelas
+handler, misalnya pencarian produk, keranjang, pembayaran, atau lacak pesanan. Layanan NLP-nya
+Python, klien desktopnya Java, dan datanya disimpan di SQL.
 
 <Room title="Masalah">
 
 
-Dukungan e-commerce didominasi oleh sekumpulan niat yang berulang: di mana pesanan saya, apakah stok X ada, bagaimana cara bayar. Penanganan manual oleh manusia kurang efisien, sementara chatbot generik serba-bisa sering kali tidak akurat.
+Dukungan e-commerce kebanyakan berisi beberapa pertanyaan yang sama, berulang-ulang:
+pesananku di mana, stoknya ada atau tidak, bayarnya bagaimana. Kalau dijawab manual, staf
+yang dibutuhkan ikut bertambah seiring tokonya tumbuh. Chatbot yang mencoba menangani
+semuanya dengan satu model sulit ditebak saat salah.
 
 
 </Room>
@@ -89,28 +97,40 @@ Dukungan e-commerce didominasi oleh sekumpulan niat yang berulang: di mana pesan
 <Room title="Solusi">
 
 
-Alur kerja dengan satu tugas khusus per tahap:
+Setiap tahap punya satu tugas:
 
 ```text
-Input Pengguna / Admin
-  → Endpoint FastAPI  (terpisah peran: /aily/user/…  /aily/admin/…)
-  → Validasi Kunci    (id + kunci publik per peran)
-  → Pemrosesan NLP
-  → Router Niat
-  → 1 dari 11 Handler Khusus
-  → Respons
+Input pengguna / admin
+  → endpoint FastAPI  (satu per peran: /aily/user/…  /aily/admin/…)
+  → validasi kunci    (id + kunci publik per peran; tidak valid → ditolak)
+  → pemrosesan NLP
+  → router niat
+  → satu dari 11 handler
+  → respons
 ```
 
-Sebelas handler khusus menangani kelompok niat tertentu: FAQ, pencarian produk, detail produk, keranjang, pembayaran, status pesanan, pemrosesan pesanan, pelacakan logistik, profil toko, CRUD produk admin, serta fallback untuk pesan yang tak terurai.
+Ada satu handler untuk tiap jenis permintaan: FAQ, pencarian produk, detail produk,
+keranjang, pembayaran, status pesanan, pemrosesan pesanan, pelacakan pengiriman, profil toko,
+pengelolaan produk untuk admin, dan fallback untuk pesan yang tidak bisa diurai. Pelanggan
+dan admin masuk lewat endpoint terpisah dengan kunci masing-masing, lalu melewati tahap NLP
+yang sama. Admin yang menambah produk berbicara dengan AILY sama seperti pelanggan yang
+bertanya soal pengiriman.
 
 
 </Room>
 
-<Room title="Keputusan & Kompromi">
+<Room title="Keputusan dan kompromi">
 
 
-- **Router + handler dibanding satu model tunggal.** Memecah niat membuat setiap handler berukuran kecil, teruji, dan dapat diperbarui secara independen.
-- **Antar-bahasa berdasarkan kontrak API.** Layanan NLP Python dan klien JavaFX terhubung melalui HTTP API sederhana.
+- **Router dan handler kecil, bukan satu model.** Tiap handler menangani satu jenis
+  permintaan, jadi bisa diuji dan diganti sendiri-sendiri. Kalau tidak ada yang cocok,
+  fallback yang menjawab, jadi pesan yang meleset mudah terlihat.
+- **Dua bahasa, satu kontrak HTTP.** Layanan NLP Python dan klien JavaFX hanya berbicara
+  lewat HTTP API biasa. Python cocok untuk pengolahan bahasa, dan mata kuliahnya meminta
+  aplikasi desktop Java.
+- **Satu kunci per peran.** Setiap permintaan membawa id dan kunci publik untuk perannya.
+  Endpoint memeriksanya sebelum logika niat berjalan, jadi aksi pelanggan dan admin sudah
+  terpisah sejak langkah pertama.
 
 
 </Room>
@@ -118,7 +138,9 @@ Sebelas handler khusus menangani kelompok niat tertentu: FAQ, pencarian produk, 
 <Room title="Status">
 
 
-Proyek tim universitas dengan fokus utama pada arsitektur sistem.
+Proyek tim kampus. Bagian yang paling layak dibaca adalah desain router-nya. Repositorinya
+berisi rencana pengerjaan bertahap dan cukup banyak kode Java dan Python yang sudah jalan.
+Belum ada angka deployment atau pemakaian.
 
 </Room>
 

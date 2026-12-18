@@ -4,7 +4,7 @@ import { useSeasonal } from "@/components/providers/SeasonalProvider";
 import { useTranslation } from "@/hooks/useTranslation";
 
 const base =
-  "flex items-center gap-1.5 rounded-md border px-2 py-1.5 font-mono text-[11px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent";
+  "flex items-center gap-1.5 rounded-full border px-2 py-1.5 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent";
 
 function Equaliser() {
   return (

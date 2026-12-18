@@ -131,7 +131,7 @@ function Tree() {
     bulbs.current.forEach((bulb, i) => {
       if (!bulb) return;
       const speed = hovered ? 8 : 2.4;
-      // Old tungsten strings: slow warm fade, not a strobe.
+      // Old tungsten strings fade slowly and warmly instead of blinking.
       const fade = 0.5 + 0.5 * Math.sin(t * speed + i * 2.1);
       (bulb.material as THREE.MeshStandardMaterial).emissiveIntensity = 1.2 + fade * 2.2 + level * 5;
       const halo = halos.current[i];

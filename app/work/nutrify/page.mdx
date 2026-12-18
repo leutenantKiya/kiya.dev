@@ -2,24 +2,24 @@ import { CaseStudy, En, Id } from "@/components/work/CaseStudy";
 import { Room } from "@/components/work/Room";
 
 export const metadata = {
-  title: "Nutrify — Food recognition & nutrition scheduler | Kiya",
+  title: "Nutrify, calories and macros from a food photo | Kiya",
   description:
-    "Case study: photo → multi-model ML pipeline → calories, macros, and a verdict against your daily goal. Flutter + FastAPI.",
+    "Case study: a chain of ML models that turns a food photo into calories and macros and checks them against your daily goal. Flutter and FastAPI.",
 };
 
 <CaseStudy slug="nutrify">
 
 <En>
-**In ten seconds:** logging food by hand is why diet apps fail. Nutrify identifies a
-meal from a photo, estimates the portion, computes calories and macros, and tells you
-whether it fits your goal — cut, bulk, or maintain. Flutter app, FastAPI backend,
-multi-model ML pipeline running locally.
+Logging every meal by hand is the part of a diet app most people give up on. Nutrify works
+from a photo instead: it identifies the meal, estimates the portion, works out the calories
+and macros, and tells you whether that fits your goal to cut, bulk or maintain. It's a
+Flutter app on a FastAPI backend, and the models run locally.
 
 <Room title="Problem">
 
 
-Calorie tracking works — if you do it. Manual logging is tedious enough that most
-people quit within weeks. The friction isn't knowledge; it's data entry.
+Counting calories works if you keep doing it. Typing in every meal is tedious enough that
+most people stop within a few weeks, and that typing is the part Nutrify takes away.
 
 
 </Room>
@@ -27,13 +27,13 @@ people quit within weeks. The friction isn't knowledge; it's data entry.
 <Room title="Solution">
 
 
-Point the camera at your food. Nutrify detects what's on the plate, classifies it,
-estimates the portion size, and computes calories and macronutrients. It then compares
-those numbers against your daily target and answers the question you actually have:
-*does this meal fit my goal?*
+Point the camera at your plate. Nutrify finds each item, works out which food it is,
+estimates how much there is, and adds up the calories and macronutrients. Then it checks the
+total against your daily target and answers the question you actually have: *does this meal
+fit my goal?*
 
-A Gemini-powered chat assistant handles follow-up questions; the recognition pipeline
-itself runs locally and needs no API key.
+A chat assistant built on Gemini takes follow-up questions. The recognition itself runs
+locally and needs no API key.
 
 
 </Room>
@@ -45,7 +45,7 @@ itself runs locally and needs no API key.
 Flutter app (camera + UI)
         │  photo
         ▼
-FastAPI backend — ML orchestration
+FastAPI backend: ML orchestration
 ├─ detection model        what items are in the frame
 ├─ classification model   which food each item is
 ├─ portion estimation     how much of it there is
@@ -53,26 +53,25 @@ FastAPI backend — ML orchestration
 └─ recommendation engine  verdict vs. daily target (cut / bulk / maintain)
 ```
 
-Three parts with clean seams: Flutter owns capture and presentation, FastAPI owns
-orchestration, and the pipeline composes multiple specialized models rather than
-betting everything on one end-to-end network. Trained on three public Kaggle food
-datasets; notebooks in the repo are generated from the Python training scripts.
+Flutter handles the camera and the screens, and FastAPI runs the models. The pipeline chains
+several smaller models instead of trusting one end-to-end network with everything. They were
+trained on three public Kaggle food datasets, and the notebooks in the repository are
+generated from the Python training scripts.
 
 
 </Room>
 
-<Room title="Decisions & tradeoffs">
+<Room title="Decisions and tradeoffs">
 
 
-- **Pipeline over monolith.** Detection, classification, and portion estimation are
-  separate stages — each can be improved or swapped independently, and failures are
-  diagnosable per stage.
-- **Local inference.** The recognition path has no external API dependency, so the
-  core feature works without keys, quotas, or per-request cost. Only the optional chat
-  assistant calls out.
-- **Verdict, not dashboard.** The end of the pipeline is a recommendation against the
-  user's goal, not a wall of numbers — the product insight is that people want an
-  answer, not a spreadsheet.
+- **Separate stages.** Detection, classification and portion estimation are steps of their
+  own. Each can be improved or swapped without touching the others, and when a result is
+  wrong you can tell which step got it wrong.
+- **Local inference.** Recognition calls no outside API, so the main feature needs no keys,
+  has no quota and costs nothing per photo. Only the optional chat assistant goes online.
+- **A verdict at the end.** The last stage compares the meal with the user's goal and says
+  whether it fits. A table of nutrients would be accurate, but the person holding the phone
+  wants to know whether to eat it.
 
 
 </Room>
@@ -80,20 +79,25 @@ datasets; notebooks in the repo are generated from the Python training scripts.
 <Room title="Status">
 
 
-University team project at capstone scale. Functional pipeline end-to-end; no
-published accuracy benchmarks or usage metrics, and it's presented as exactly that.
+A university team project, capstone sized. The pipeline works from photo to verdict. The
+team hasn't published accuracy benchmarks, and there are no usage numbers.
 
 </Room>
 
 </En>
 
 <Id>
-**Dalam sepuluh detik:** mencatat makanan secara manual membuat aplikasi diet sering ditinggalkan. Nutrify mengenali hidangan dari foto, mengestimasi porsi, menghitung kalori & makro, serta memberi tahu apakah hidangan tersebut sesuai target Anda — cut, bulk, atau maintain. Aplikasi Flutter, backend FastAPI, alur ML multi-model yang berjalan secara lokal.
+Bagian aplikasi diet yang paling sering bikin orang menyerah adalah mencatat setiap makanan
+secara manual. Nutrify bekerja dari foto: ia mengenali makanannya, mengestimasi porsinya,
+menghitung kalori dan makronya, lalu memberi tahu apakah itu cocok dengan targetmu, entah cut,
+bulk, atau maintain. Aplikasinya Flutter dengan backend FastAPI, dan modelnya berjalan lokal.
 
 <Room title="Masalah">
 
 
-Pelacakan kalori terbukti efektif — jika dilakukan secara konsisten. Pencatatan manual cukup menyita waktu sehingga kebanyakan orang menyerah dalam hitungan minggu.
+Menghitung kalori itu berhasil kalau terus dilakukan. Mengetik setiap makanan cukup
+melelahkan sampai kebanyakan orang berhenti dalam beberapa minggu, dan bagian mengetik itulah
+yang dihilangkan Nutrify.
 
 
 </Room>
@@ -101,9 +105,13 @@ Pelacakan kalori terbukti efektif — jika dilakukan secara konsisten. Pencatata
 <Room title="Solusi">
 
 
-Arahkan kamera ke makanan Anda. Nutrify mendeteksi objek di piring, mengklasifikasikannya, mengestimasi ukuran porsi, serta menghitung kalori dan nutrisi makro. Kemudian membandingkannya dengan target harian Anda untuk menjawab pertanyaan utama: *apakah makanan ini sesuai dengan target saya?*
+Arahkan kamera ke piringmu. Nutrify menemukan setiap item, menentukan jenis makanannya,
+mengestimasi banyaknya, lalu menjumlahkan kalori dan makronutriennya. Setelah itu totalnya
+dibandingkan dengan target harianmu untuk menjawab pertanyaan yang sebenarnya: *apakah
+makanan ini cocok dengan targetku?*
 
-Asisten percakapan berbasis Gemini menangani pertanyaan lanjutan; alur pengenalan utama berjalan secara lokal tanpa memerlukan API key eksternal.
+Asisten chat berbasis Gemini menjawab pertanyaan lanjutan. Pengenalannya sendiri berjalan
+lokal dan tidak butuh API key.
 
 
 </Room>
@@ -115,23 +123,34 @@ Asisten percakapan berbasis Gemini menangani pertanyaan lanjutan; alur pengenala
 Aplikasi Flutter (kamera + UI)
         │  foto
         ▼
-Backend FastAPI — Orkestrasi ML
+Backend FastAPI: orkestrasi ML
 ├─ model deteksi         objek apa saja di dalam bingkai
 ├─ model klasifikasi     jenis makanan setiap objek
 ├─ estimasi porsi        seberapa banyak jumlahnya
 ├─ basis data nutrisi    kalori + makro per unit
-└─ mesin rekomendasi     analisis vs. target harian (cut / bulk / maintain)
+└─ mesin rekomendasi     jawaban vs. target harian (cut / bulk / maintain)
 ```
+
+Flutter mengurus kamera dan tampilan, FastAPI menjalankan modelnya. Pipeline-nya merangkai
+beberapa model kecil dan tidak mempercayakan semuanya pada satu jaringan end-to-end. Modelnya
+dilatih dengan tiga dataset makanan publik dari Kaggle, dan notebook di repositori dibuat dari
+skrip pelatihan Python.
 
 
 </Room>
 
-<Room title="Keputusan & Kompromi">
+<Room title="Keputusan dan kompromi">
 
 
-- **Alur terpisah dibanding monolith.** Deteksi, klasifikasi, dan porsi adalah tahap terpisah yang mudah diperbarui secara independen.
-- **Inferensi lokal.** Proses pengenalan utama tidak memiliki ketergantungan API eksternal, sehingga fitur inti bekerja tanpa batas kuota.
-- **Keputusan langsung, bukan sekadar dasbor.** Hasil akhir memberikan saran konkret sesuai target pengguna, bukan sekadar tumpukan angka.
+- **Tahap yang terpisah.** Deteksi, klasifikasi, dan estimasi porsi adalah langkah
+  sendiri-sendiri. Masing-masing bisa diperbaiki atau diganti tanpa menyentuh yang lain, dan
+  kalau hasilnya salah, kelihatan langkah mana yang salah.
+- **Inferensi lokal.** Pengenalan tidak memanggil API luar, jadi fitur utamanya tidak butuh
+  key, tidak punya kuota, dan tidak ada biaya per foto. Hanya asisten chat opsional yang
+  online.
+- **Jawaban di akhir.** Tahap terakhir membandingkan makanan dengan target pengguna dan
+  bilang cocok atau tidak. Tabel nutrisi memang akurat, tapi orang yang memegang ponsel ingin
+  tahu boleh makan atau tidak.
 
 
 </Room>
@@ -139,7 +158,8 @@ Backend FastAPI — Orkestrasi ML
 <Room title="Status">
 
 
-Proyek tim universitas skala tugas akhir. Alur berfungsi penuh dari hulu ke hilir.
+Proyek tim kampus seukuran tugas akhir. Pipeline-nya jalan dari foto sampai jawaban. Tim
+belum menerbitkan benchmark akurasi, dan belum ada angka pemakaian.
 
 </Room>
 

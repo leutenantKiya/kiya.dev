@@ -7,6 +7,9 @@ export type Skill = {
   summary: string;
   tools: string[];
   proof: string[];
+  /** The part of the aircraft that stands for this skill in the hangar, and why. */
+  part: string;
+  why: string;
 };
 
 export function getSkills(lang: Lang): Skill[] {
@@ -16,5 +19,7 @@ export function getSkills(lang: Lang): Skill[] {
     summary: s.summary[lang] ?? s.summary.en,
     tools: s.tools,
     proof: s.proof[lang] ?? s.proof.en,
+    part: s.part[lang] ?? s.part.en,
+    why: s.why[lang] ?? s.why.en,
   }));
 }

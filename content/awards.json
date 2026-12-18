@@ -1,0 +1,391 @@
+{
+  "medals": [
+    {
+      "mark": "1",
+      "stripes": [
+        "#d81f3c",
+        "#ffffff",
+        "#d81f3c",
+        "#ffffff",
+        "#d81f3c"
+      ],
+      "metal": "gold",
+      "title": {
+        "en": "1st place, OPSI Yogyakarta",
+        "id": "Juara 1, OPSI Yogyakarta"
+      },
+      "date": {
+        "en": "September 2019",
+        "id": "September 2019"
+      },
+      "text": {
+        "en": "OPSI is Indonesia's research olympiad for school students. I was at SMP Negeri 5 Yogyakarta and won the engineering category for the province.",
+        "id": "OPSI adalah olimpiade penelitian untuk siswa se-Indonesia. Waktu itu aku di SMP Negeri 5 Yogyakarta dan menang di bidang teknik dan rekayasa tingkat provinsi."
+      },
+      "certificate": {
+        "file": "opsi",
+        "w": 886,
+        "h": 1400
+      }
+    },
+    {
+      "mark": "cap",
+      "stripes": [
+        "#0b62f2",
+        "#ffffff",
+        "#ffc91f",
+        "#ffffff",
+        "#0b62f2"
+      ],
+      "metal": "gold",
+      "title": {
+        "en": "Highest GPA in my intake",
+        "id": "IPK tertinggi di angkatanku"
+      },
+      "date": {
+        "en": "December 2025",
+        "id": "Desember 2025"
+      },
+      "text": {
+        "en": "UKDW's award to the Informatics student with the highest GPA of the 2024 intake, for the 2024/2025 academic year.",
+        "id": "Penghargaan dari UKDW untuk mahasiswa Informatika angkatan 2024 dengan IPK tertinggi, tahun akademik 2024/2025."
+      },
+      "certificate": {
+        "file": "gpa",
+        "w": 1400,
+        "h": 1017
+      }
+    },
+    {
+      "mark": "3",
+      "stripes": [
+        "#28d3f5",
+        "#0a1238",
+        "#ffffff",
+        "#0a1238",
+        "#28d3f5"
+      ],
+      "metal": "bronze",
+      "title": {
+        "en": "3rd place, Refactory Hackathon",
+        "id": "Juara 3, Refactory Hackathon"
+      },
+      "date": {
+        "en": "December 2025",
+        "id": "Desember 2025"
+      },
+      "text": {
+        "en": "Team MauMenang, three people, two days. We built JustPush, which reads a backend and puts its API live behind a gateway. I did the architecture and the AI integration.",
+        "id": "Tim MauMenang, tiga orang, dua hari. Kami membangun JustPush, yang membaca sebuah backend lalu memasang API-nya di balik gateway. Aku mengerjakan arsitektur dan integrasi AI-nya."
+      },
+      "link": {
+        "href": "/work/justpush",
+        "label": {
+          "en": "Read the JustPush case study",
+          "id": "Baca studi kasus JustPush"
+        }
+      },
+      "certificate": {
+        "file": "refactory",
+        "w": 1400,
+        "h": 987
+      }
+    },
+    {
+      "mark": "wave",
+      "stripes": [
+        "#22c983",
+        "#ffffff",
+        "#0b62f2",
+        "#ffffff",
+        "#22c983"
+      ],
+      "metal": "gold",
+      "title": {
+        "en": "National funding, PKM-VGK 2025",
+        "id": "Pendanaan nasional, PKM-VGK 2025"
+      },
+      "date": {
+        "en": "December 2025",
+        "id": "Desember 2025"
+      },
+      "text": {
+        "en": "SmartEcoWave, our wave-energy concept, won funding in PKM, Indonesia's national student creativity programme run by Puspresnas. I built the web profile and wrote the technical research documents.",
+        "id": "SmartEcoWave, konsep energi ombak kami, lolos pendanaan PKM, Program Kreativitas Mahasiswa nasional dari Puspresnas. Aku membangun profil web dan menulis dokumen riset teknisnya."
+      },
+      "link": {
+        "href": "https://ukdw.ac.id/raih-prestasi-tiga-tim-ukdw-lolos-pendanaan-pkm-2025/",
+        "label": {
+          "en": "Read the university's news post",
+          "id": "Baca beritanya di situs kampus"
+        }
+      },
+      "certificate": {
+        "file": "pkm",
+        "w": 1400,
+        "h": 990
+      }
+    }
+  ],
+  "ribbons": [
+    {
+      "title": {
+        "en": "Competitions",
+        "id": "Kompetisi"
+      },
+      "items": [
+        {
+          "stripes": [
+            "#ffc91f",
+            "#22c983",
+            "#ffc91f"
+          ],
+          "name": {
+            "en": "NEAR Hackathon",
+            "id": "NEAR Hackathon"
+          },
+          "note": {
+            "en": "2026, built Genesis Town",
+            "id": "2026, membangun Genesis Town"
+          },
+          "home": true
+        },
+        {
+          "stripes": [
+            "#22c983",
+            "#0a1238",
+            "#22c983"
+          ],
+          "name": {
+            "en": "Encode Club UXMaxx",
+            "id": "Encode Club UXMaxx"
+          },
+          "note": {
+            "en": "2026, built Arbor in 7 days",
+            "id": "2026, membangun Arbor dalam 7 hari"
+          },
+          "home": true
+        },
+        {
+          "stripes": [
+            "#0b62f2",
+            "#ffffff",
+            "#ff5c9a"
+          ],
+          "name": {
+            "en": "National ML Regression Competition",
+            "id": "Kompetisi Nasional Regresi ML"
+          },
+          "note": {
+            "en": "May 2025, participant",
+            "id": "Mei 2025, peserta"
+          },
+          "home": false
+        },
+        {
+          "stripes": [
+            "#ff5c9a",
+            "#0a1238",
+            "#ffc91f"
+          ],
+          "name": {
+            "en": "ISC National Competition, HMSI",
+            "id": "ISC Kompetisi Nasional, HMSI"
+          },
+          "note": {
+            "en": "November 2024, participant",
+            "id": "November 2024, peserta"
+          },
+          "home": false
+        }
+      ]
+    },
+    {
+      "title": {
+        "en": "Committees",
+        "id": "Kepanitiaan"
+      },
+      "items": [
+        {
+          "stripes": [
+            "#ff5c9a",
+            "#ffffff",
+            "#d81f3c"
+          ],
+          "name": {
+            "en": "JAPFEST 2026",
+            "id": "JAPFEST 2026"
+          },
+          "note": {
+            "en": "PR and events, secured sponsors",
+            "id": "Humas dan acara, mencari sponsor"
+          },
+          "home": true
+        },
+        {
+          "stripes": [
+            "#0b62f2",
+            "#ffc91f",
+            "#0b62f2"
+          ],
+          "name": {
+            "en": "National FTI Fest 2025",
+            "id": "National FTI Fest 2025"
+          },
+          "note": {
+            "en": "Secretary, UI/UX competition",
+            "id": "Sekretaris, kompetisi UI/UX"
+          },
+          "home": true,
+          "certificate": {
+            "file": "fti-fest",
+            "w": 1400,
+            "h": 907
+          }
+        },
+        {
+          "stripes": [
+            "#28d3f5",
+            "#0b62f2",
+            "#28d3f5"
+          ],
+          "name": {
+            "en": "FTI Plus 2025",
+            "id": "FTI Plus 2025"
+          },
+          "note": {
+            "en": "PR coordinator, study tour to Google Jakarta",
+            "id": "Koordinator humas, study tour ke Google Jakarta"
+          },
+          "home": true,
+          "certificate": {
+            "file": "fti-plus",
+            "w": 1272,
+            "h": 900
+          }
+        },
+        {
+          "stripes": [
+            "#d81f3c",
+            "#ffffff",
+            "#16834f"
+          ],
+          "name": {
+            "en": "LK Christmas 2024",
+            "id": "Natal LK 2024"
+          },
+          "note": {
+            "en": "Logistics",
+            "id": "Perlengkapan"
+          },
+          "home": false
+        }
+      ]
+    },
+    {
+      "title": {
+        "en": "Training",
+        "id": "Pelatihan"
+      },
+      "items": [
+        {
+          "stripes": [
+            "#ff9900",
+            "#0a1238",
+            "#ff9900"
+          ],
+          "name": {
+            "en": "AWS Academy Cloud Architecting",
+            "id": "AWS Academy Cloud Architecting"
+          },
+          "note": {
+            "en": "60 hours, December 2026",
+            "id": "60 jam, Desember 2026"
+          },
+          "href": "https://www.credly.com/badges/6e224552-3f54-40a5-9ec9-f0ac8901a94d/public_url",
+          "home": true,
+          "certificate": {
+            "file": "aws-cloud",
+            "w": 1400,
+            "h": 1083
+          }
+        },
+        {
+          "stripes": [
+            "#0a1238",
+            "#ff9900",
+            "#0a1238"
+          ],
+          "name": {
+            "en": "AWS Academy Machine Learning Foundations",
+            "id": "AWS Academy Machine Learning Foundations"
+          },
+          "note": {
+            "en": "20 hours, November 2026",
+            "id": "20 jam, November 2026"
+          },
+          "href": "https://www.credly.com/badges/7b0f7b6d-9c3b-4cc3-b3f5-494fee87b9e0/public_url",
+          "home": true,
+          "certificate": {
+            "file": "aws-ml",
+            "w": 1400,
+            "h": 1083
+          }
+        },
+        {
+          "stripes": [
+            "#3f6f69",
+            "#ffc83d",
+            "#3f6f69"
+          ],
+          "name": {
+            "en": "Solidity smart contract bootcamp",
+            "id": "Bootcamp smart contract Solidity"
+          },
+          "note": {
+            "en": "Batch 4, by Dev Web3 Jogja, UGM and UKDW",
+            "id": "Batch 4, oleh Dev Web3 Jogja, UGM, dan UKDW"
+          },
+          "home": true,
+          "certificate": {
+            "file": "solidity",
+            "w": 1400,
+            "h": 972
+          }
+        },
+        {
+          "stripes": [
+            "#76b900",
+            "#0a1238",
+            "#76b900"
+          ],
+          "name": {
+            "en": "NVIDIA AI Seminar",
+            "id": "Seminar AI NVIDIA"
+          },
+          "note": {
+            "en": "Attended",
+            "id": "Peserta"
+          },
+          "home": true
+        },
+        {
+          "stripes": [
+            "#ffc91f",
+            "#16834f",
+            "#ffc91f"
+          ],
+          "name": {
+            "en": "UKDW leadership series",
+            "id": "Seri kepemimpinan UKDW"
+          },
+          "note": {
+            "en": "LKMM: OKA, P3DM and P2KMM",
+            "id": "LKMM: OKA, P3DM, dan P2KMM"
+          },
+          "home": true
+        }
+      ]
+    }
+  ]
+}

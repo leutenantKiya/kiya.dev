@@ -30,7 +30,7 @@ if (Array.isArray(projects)) {
   const slugs = new Set();
   for (const [i, p] of projects.entries()) {
     const at = `projects[${i}] ${p.slug ?? "?"}`;
-    for (const f of ["slug", "title", "tagline", "tagline_id", "summary", "summary_id", "year", "status", "role"]) {
+    for (const f of ["slug", "title", "tagline", "tagline_id", "summary", "summary_id", "year", "status", "status_id", "role", "role_id"]) {
       if (!text(p[f])) fail(at, `missing ${f}`);
     }
     if (p.slug && !/^[a-z0-9-]+$/.test(p.slug)) fail(at, "slug must be lowercase letters, digits and dashes");
@@ -45,6 +45,8 @@ if (Array.isArray(projects)) {
     for (const file of p.files ?? []) if (!text(file.name) || !text(file.kind) || !text(file.size)) fail(at, "each file needs name, kind and size");
     if (p.slug && !existsSync(join(ROOT, "app", "work", p.slug, "page.mdx"))) fail(at, `no case study at app/work/${p.slug}/page.mdx`);
   }
+  const featured = projects.filter((p) => p.featured === true).length;
+  if (featured < 2 || featured > 5) fail("projects.json", `has ${featured} featured projects; the flight on the home page is designed for 2 to 5`);
   if (projects.length < 3 || projects.length > 6) fail("projects.json", `has ${projects.length} projects; the grid is designed for 3 to 6`);
 }
 

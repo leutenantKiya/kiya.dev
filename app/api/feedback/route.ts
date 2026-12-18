@@ -42,6 +42,11 @@ async function withTable<T>(sql: Sql, run: () => Promise<T>): Promise<T> {
 // blobs out of the response for every note we are not about to draw.
 export async function GET(req: Request) {
   try {
+    // A laptop without the database still shows the real wall, read-only, from the live site.
+    if (!process.env.DATABASE_URL && process.env.NODE_ENV === "development") {
+      const live = await fetch(`https://portfolio.antoniuskiya.my.id/api/feedback${new URL(req.url).search}`, { cache: "no-store" });
+      return NextResponse.json(await live.json(), { status: live.status });
+    }
     const sql = getDb();
 
     const requested = Number(new URL(req.url).searchParams.get("limit"));

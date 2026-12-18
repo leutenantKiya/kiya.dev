@@ -14,6 +14,7 @@ export type Section = {
 
 export type Profile = {
   name: string;
+  full_name: string;
   title: string;
   bio: string;
   pills: string[];
@@ -22,6 +23,9 @@ export type Profile = {
   resume: string | null;
   sections: Section[];
 };
+
+/** The name the CV is saved under. The file itself is public/antonius-kiya-cv.pdf, without the phone number. */
+export const CV_FILE = "Antonius-Kiya-Ananda-Derron-CV.pdf";
 
 export const profile: Profile = profileJson;
 export const sections: Section[] = profile.sections;

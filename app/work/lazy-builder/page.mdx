@@ -10,21 +10,18 @@ export const metadata = {
 <CaseStudy slug="lazy-builder">
 
 <En>
-**In ten seconds:** design tools and code live in separate worlds, and every handoff loses
-context. Lazy Builder is one workspace with two linked surfaces: a Figma-style infinite canvas
+Designs and code are kept in different tools, and something gets lost at every
+handoff. Lazy Builder is one workspace with two linked surfaces: a Figma-style infinite canvas
 and a Notion-style editor. A team edits both live, and the canvas exports as a runnable React +
 Vite project. Solo build, now on Bun, Hono, Postgres and Hocuspocus.
 
 <Room title="Problem">
 
 
-Three frictions with one root cause:
-
-1. **Figma to code is lossy.** Designers hand off mockups, developers re-interpret them, and
-   the reasons get lost on the way.
-2. **Low-code builders are closed.** They produce code you can't maintain outside the tool.
-3. **Docs live somewhere else.** Why a component exists sits in Notion or a chat thread, far
-   from the component itself.
+Designers hand off mockups, developers re-interpret them, and the reasons behind a design
+get lost on the way. Low-code builders skip the handoff, but the code they produce is hard to
+maintain once you leave the tool. And the note on why a component exists usually sits in
+Notion or a chat thread, far from the component.
 
 
 </Room>
@@ -76,8 +73,8 @@ server    Hocuspocus on Bun.serve                      Hono API on Bun
 - **DOM nodes, not a `<canvas>`.** Canvas elements are real DOM elements, so the same tree that
   renders the canvas compiles to React source at export time. Nothing has to be reverse
   engineered from pixels.
-- **Docs as half the product.** The editor is not a side panel, because the missing context
-  between design and code is the actual problem.
+- **Docs as half the product.** The editor is one of the two main surfaces, because the
+  context that goes missing between design and code is what the tool is for.
 - **One runtime.** Bun runs the server, the tests and password hashing, so development and
   production behave the same.
 
@@ -96,8 +93,8 @@ CI. Next.js, Vue and other export targets are planned.
 </En>
 
 <Id>
-**Dalam sepuluh detik:** alat desain dan kode hidup di dunia terpisah, dan setiap serah terima
-kehilangan konteks. Lazy Builder adalah satu workspace dengan dua area yang saling terhubung:
+Desain dan kode disimpan di alat yang berbeda, dan selalu ada yang hilang di
+setiap serah terima. Lazy Builder adalah satu workspace dengan dua area yang saling terhubung:
 kanvas tak terbatas bergaya Figma dan editor bergaya Notion. Tim bisa mengedit keduanya secara
 langsung, dan kanvasnya bisa diekspor jadi proyek React + Vite yang siap dijalankan. Proyek
 solo, sekarang berjalan di Bun, Hono, Postgres, dan Hocuspocus.
@@ -105,13 +102,10 @@ solo, sekarang berjalan di Bun, Hono, Postgres, dan Hocuspocus.
 <Room title="Masalah">
 
 
-Tiga kendala dengan satu akar masalah:
-
-1. **Dari Figma ke kode selalu ada yang hilang.** Desainer menyerahkan maket, developer
-   menafsirkannya ulang, dan alasannya hilang di tengah jalan.
-2. **Builder low-code tertutup.** Kode yang dihasilkan sulit dirawat di luar alatnya.
-3. **Dokumentasi ada di tempat lain.** Alasan sebuah komponen dibuat tersimpan di Notion atau
-   di obrolan, jauh dari komponennya.
+Desainer menyerahkan maket, developer menafsirkannya ulang, dan alasan di balik desainnya
+hilang di tengah jalan. Builder low-code melewati serah terima itu, tapi kode yang dihasilkan
+sulit dirawat begitu keluar dari alatnya. Catatan kenapa sebuah komponen dibuat pun biasanya
+tersimpan di Notion atau di obrolan, jauh dari komponennya.
 
 
 </Room>
@@ -154,7 +148,7 @@ server    Hocuspocus di Bun.serve                     Hono API di Bun
 
 </Room>
 
-<Room title="Keputusan & Kompromi">
+<Room title="Keputusan dan kompromi">
 
 
 - **Dari relay tipis ke Hocuspocus.** Versi pertama menyinkronkan Yjs lewat relay yang hanya
@@ -165,8 +159,8 @@ server    Hocuspocus di Bun.serve                     Hono API di Bun
 - **Elemen DOM, bukan `<canvas>`.** Elemen kanvas adalah elemen DOM sungguhan, jadi pohon yang
   sama yang merender kanvas bisa dikompilasi jadi kode React saat ekspor. Tidak ada yang perlu
   ditebak ulang dari piksel.
-- **Dokumentasi sebagai separuh produk.** Editornya bukan panel tambahan, karena konteks yang
-  hilang antara desain dan kode adalah masalah utamanya.
+- **Dokumentasi sebagai separuh produk.** Editornya adalah salah satu dari dua area utama,
+  karena konteks yang hilang antara desain dan kode memang alasan alat ini dibuat.
 - **Satu runtime.** Bun menjalankan server, tes, dan hashing password, jadi perilaku saat
   development dan production sama.
 

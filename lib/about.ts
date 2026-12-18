@@ -1,28 +1,17 @@
 import aboutJson from "@/content/about.json";
 import type { Lang } from "@/components/providers/LanguageProvider";
 
-export type LocalizedText = {
-  en: string;
-  id: string;
-};
+export type LocalizedText = { en: string; id: string };
 
-export type LocalizedArray = {
-  en: string[];
-  id: string[];
-};
-
-export type About = {
-  paragraphs: LocalizedArray;
-  contactLine: LocalizedText;
-  labLine: LocalizedText;
-};
-
-export const about: About = aboutJson;
+export const about = aboutJson;
 
 export function getAbout(lang: Lang) {
+  const pick = (t: LocalizedText) => t[lang] || t.en;
   return {
     paragraphs: aboutJson.paragraphs[lang] || aboutJson.paragraphs.en,
-    contactLine: aboutJson.contactLine[lang] || aboutJson.contactLine.en,
-    labLine: aboutJson.labLine[lang] || aboutJson.labLine.en,
+    contactLine: pick(aboutJson.contactLine),
+    labLine: pick(aboutJson.labLine),
+    card: aboutJson.card.map((c) => ({ label: pick(c.label), value: pick(c.value) })),
+    courses: { title: pick(aboutJson.courses.title), items: aboutJson.courses.items[lang] || aboutJson.courses.items.en },
   };
 }
