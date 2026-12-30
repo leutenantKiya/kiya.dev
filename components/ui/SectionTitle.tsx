@@ -4,7 +4,7 @@ import { useLanguage } from "@/components/providers/LanguageProvider";
 
 const TITLES: Record<string, [string, string]> = {
   about: ["Who's in the cockpit", "Siapa di kokpit"],
-  work: ["Five projects", "Lima proyek"],
+  work: ["Six projects", "Enam proyek"],
   skills: ["Skills, part by part", "Keahlian, per bagian"],
   experience: ["The flight so far", "Penerbangan sejauh ini"],
   lab: ["More from the hangar", "Lainnya dari hanggar"],

@@ -19,6 +19,10 @@ const STOPS: Stop[] = [
   { from: [17, 14, 15], at: [0, 0, -0.6], part: [], glow: "#bcd4ff" },
 ];
 
+/** Where each skill's label points: canopy, engines, nose, and the skin of the wing. */
+const PINS = [[0, 1.5, 3.6], [0, 0.5, -7.6], [0, -0.1, 8.6], [5.2, 0.2, -2.4]].map((p) => new THREE.Vector3(...(p as [number, number, number])));
+const pinned = PINS.map(() => ({ x: 0, y: 0 }));
+
 export function SkillsAct() {
   const root = useRef<THREE.Group>(null);
   const sweep = useRef<THREE.Group>(null);
@@ -104,6 +108,15 @@ export function SkillsAct() {
       ((ring as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = Math.sin(pulse * Math.PI) * 0.9 * radar;
     });
     jet.decals.visible = s < 0.4;
+
+    if (!flight.pins || tall) return;
+    cam.updateMatrixWorld();
+    PINS.forEach((p, k) => {
+      v.at.copy(p).add(jet.group.position).project(cam);
+      pinned[k].x = (v.at.x * 0.5 + 0.5) * w;
+      pinned[k].y = (0.5 - v.at.y * 0.5) * h;
+    });
+    flight.pins(pinned);
   });
 
   return (

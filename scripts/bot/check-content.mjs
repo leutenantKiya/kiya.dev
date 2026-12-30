@@ -37,7 +37,7 @@ if (Array.isArray(projects)) {
     if (slugs.has(p.slug)) fail(at, "duplicate slug");
     slugs.add(p.slug);
     if (!Array.isArray(p.stack) || p.stack.length === 0) fail(at, "stack must be a non-empty list");
-    if (!url(p.repo)) fail(at, "repo must be an https URL");
+    if (!urlOrNull(p.repo)) fail(at, "repo must be an https URL, or null while the code is private");
     if (!urlOrNull(p.demo)) fail(at, "demo must be an https URL or null");
     if (!urlOrNull(p.video)) fail(at, "video must be an https URL or null");
     if (!asset(p.preview)) fail(at, `preview ${p.preview} is not a file in public/`);
@@ -46,7 +46,7 @@ if (Array.isArray(projects)) {
     if (p.slug && !existsSync(join(ROOT, "app", "work", p.slug, "page.mdx"))) fail(at, `no case study at app/work/${p.slug}/page.mdx`);
   }
   const featured = projects.filter((p) => p.featured === true).length;
-  if (featured < 2 || featured > 5) fail("projects.json", `has ${featured} featured projects; the flight on the home page is designed for 2 to 5`);
+  if (featured < 2 || featured > 6) fail("projects.json", `has ${featured} featured projects; the flight on the home page is designed for 2 to 6`);
   if (projects.length < 3 || projects.length > 6) fail("projects.json", `has ${projects.length} projects; the grid is designed for 3 to 6`);
 }
 

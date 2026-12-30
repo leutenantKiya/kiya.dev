@@ -5,6 +5,8 @@ import Link from "next/link";
 import { getProject, getProjects } from "@/lib/projects";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { dictionary } from "@/lib/dictionary";
+import { ModelViewer } from "./ModelViewer";
+import { ScreenSlider } from "./ScreenSlider";
 import { CaseStudyTree } from "@/components/seasonal/Seasonal3D";
 
 export function En({ children }: { children: ReactNode }) {
@@ -132,7 +134,9 @@ export function CaseStudy({
           <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
             {project.demo && <a href={project.demo} target="_blank" rel="noopener noreferrer" className="btn btn-sun cut cut-sm">{t.folderLive}</a>}
             {videoLink && <a href={videoLink} target="_blank" rel="noopener noreferrer" className={link}>{t.folderDemo}</a>}
-            <a href={project.repo} target="_blank" rel="noopener noreferrer" className={project.demo ? link : "btn btn-sun cut cut-sm"}>{t.projectCode}</a>
+            {project.repo
+              ? <a href={project.repo} target="_blank" rel="noopener noreferrer" className={project.demo ? link : "btn btn-sun cut cut-sm"}>{t.projectCode}</a>
+              : <p className="font-medium">{t.projectPrivate}</p>}
           </div>
         </div>
       </header>
@@ -140,10 +144,13 @@ export function CaseStudy({
       {still && (
         <ViewTransition name={`still-${slug}`}>
           <figure className="mx-auto -mt-28 max-w-[1120px] px-5 sm:px-8 lg:-mt-40">
-            <img src={still} alt={`${project.title}: ${project.tagline}`} width={1280} height={800} className="cut w-full bg-surface" style={{ ["--cut" as string]: "34px" }} />
+            {project.model
+              ? <ModelViewer url={project.model} still={still} alt={`${project.title}: ${project.tagline}`} />
+              : <img src={still} alt={`${project.title}: ${project.tagline}`} width={1280} height={800} className="cut w-full bg-surface" style={{ ["--cut" as string]: "34px" }} />}
           </figure>
         </ViewTransition>
       )}
+      {project.screens && <ScreenSlider screens={project.screens} label={project.title} />}
 
       <div className="mx-auto max-w-[760px] px-5 pb-24 pt-12 sm:px-8 lg:pt-20">
       {youtube && (

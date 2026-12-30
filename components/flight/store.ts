@@ -19,6 +19,10 @@ export const flight = {
   hover: false,
   /** Told on every frame where the screen in front is on the page, or null while it is on the move. */
   frame: null as null | ((index: number, box: { x: number; y: number; w: number; h: number } | null) => void),
+  /** Which of its screens the project with a slider shows. */
+  screen: 0,
+  /** Told on every frame where the parts of the aircraft that stand for a skill are on the page. */
+  pins: null as null | ((at: { x: number; y: number }[]) => void),
   /** Where the hero's words begin, in pixels from its top. On a phone the portrait has to end there. */
   words: 0,
   /** Pointer, -1 to 1 from the centre of the screen. */
