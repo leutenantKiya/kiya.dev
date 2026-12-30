@@ -7,6 +7,7 @@ import { useLanguage } from "@/components/providers/LanguageProvider";
 import { useTranslation } from "@/hooks/useTranslation";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { flight } from "@/components/flight/store";
+import { ScreenPicker } from "./ScreenPicker";
 
 /** Screens of scroll from one project to the next, and the rest before the first and after the last. */
 const STEP = 0.8;
@@ -155,11 +156,12 @@ export function Missions() {
                     {p.mine && <p className="mt-2 max-w-[46ch] text-base leading-snug lg:mt-3 lg:text-lg lg:leading-snug">{p.mine}</p>}
                   </div>
                 </ViewTransition>
+                {p.screens && <ScreenPicker names={p.screens.map((s) => s.title)} className="pull-sky pointer-events-auto mt-4 max-w-[360px] lg:mt-6" onChange={(n) => { flight.screen = n; }} />}
                 <div className="pointer-events-auto mt-6 hidden flex-wrap items-center gap-x-6 gap-y-3 lg:flex">
                   <Link href={`/work/${p.slug}`} className="btn btn-sun cut cut-sm">{t("folderOpen")}</Link>
                   {p.demo && <a href={p.demo} target="_blank" rel="noopener noreferrer" className={link}>{t("folderLive")}</a>}
                   {!p.demo && p.video && <a href={p.video} target="_blank" rel="noopener noreferrer" className={link}>{t("folderDemo")}</a>}
-                  <a href={p.repo} target="_blank" rel="noopener noreferrer" className={link}>{t("projectCode")}</a>
+                  {p.repo && <a href={p.repo} target="_blank" rel="noopener noreferrer" className={link}>{t("projectCode")}</a>}
                 </div>
               </div>
             );

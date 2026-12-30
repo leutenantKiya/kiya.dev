@@ -416,9 +416,56 @@ html.js .stop-words { opacity: 0.65; transition: opacity 600ms ease; }
 html.js .stop[data-flown] :is(.stop-mark, .stop-words) { scale: 1; opacity: 1; }
 
 /* The skill in view opens and the one before it closes, in step with the jet turning. */
-.skill-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 520ms var(--ease-cine), opacity 260ms ease; }
-.skill-open { grid-template-rows: 1fr; opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .skill-fold { transition: none; } }
+/* The skills panel. All pages lie on top of each other, so its height is the tallest one's and never jumps. */
+.skill-panel { --cut: 26px; display: grid; background: #172758; border-top: 4px solid var(--sun); }
+.skill-page { grid-area: 1 / 1; padding: 1rem 1.1rem 1.2rem; opacity: 0; visibility: hidden; translate: 0 10px; transition: opacity 180ms ease, translate 420ms var(--ease-cine), visibility 0s 180ms; }
+.skill-page-on { opacity: 1; visibility: visible; translate: none; transition-delay: 140ms, 140ms, 0s; }
+@media (min-width: 1024px) { .skill-page { padding: 1.4rem 1.7rem 1.7rem; } }
+.skill-work { display: block; }
+.skill-shot { display: block; overflow: hidden; aspect-ratio: 16 / 10; background: #fff; }
+.skill-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: scale 500ms var(--ease-cine); }
+.skill-work:hover .skill-shot img { scale: 1.06; }
+.skill-work:hover { color: var(--sun); }
+.skill-work:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.skill-tag { position: absolute; left: 0; top: 0; z-index: 1; visibility: hidden; min-height: 44px; padding: 0 1.1rem; background: #2a4088; color: #fff; font-size: 1.0625rem; font-weight: 600; white-space: nowrap; transition: background-color 200ms ease, color 200ms ease; }
+.skill-tag:hover { background: #3a55a8; }
+.skill-tag[aria-current] { background: var(--sun); color: var(--ink); z-index: 2; }
+@media (min-width: 1024px) and (max-height: 760px) { .skill-page { padding: 1rem 1.4rem 1.1rem; } .skill-shot { aspect-ratio: 16 / 8; } }
+/* a short phone keeps its room for the aircraft */
+@media (max-width: 1023px) and (max-height: 720px) { .skill-shot { display: none; } .skill-work { padding: 0.5rem 0; text-decoration: underline; text-underline-offset: 4px; } }
+@media (prefers-reduced-motion: reduce) { .skill-page, .skill-shot img { transition: none; } }
+
+/* A 3D model that comes apart: its slider, the names of its parts, and the stand in the case study. */
+.pull input { display: block; width: 100%; height: 44px; appearance: none; background: transparent; cursor: grab; touch-action: pan-y; }
+.pull input:active { cursor: grabbing; }
+.pull input::-webkit-slider-runnable-track { height: 6px; background: linear-gradient(90deg, var(--sun) var(--at), var(--pull-rest, #4a64ab) var(--at)); }
+.pull input::-moz-range-track { height: 6px; background: linear-gradient(90deg, var(--sun) var(--at), var(--pull-rest, #4a64ab) var(--at)); }
+.pull input::-webkit-slider-thumb { appearance: none; width: 30px; height: 26px; margin-top: -10px; background: var(--pull-knob, #fff); clip-path: polygon(0 0, 72% 0, 100% 28%, 100% 100%, 28% 100%, 0 72%); }
+.pull input::-moz-range-thumb { width: 30px; height: 26px; border: 0; border-radius: 0; background: var(--pull-knob, #fff); clip-path: polygon(0 0, 72% 0, 100% 28%, 100% 100%, 28% 100%, 0 72%); }
+.pull input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.pull-sky { --pull-rest: #7f9bd0; --pull-knob: var(--ink); }
+html[data-theme="dark"] .pull-sky { --pull-knob: #fff; }
+html[data-flight="off"] .pull-sky { display: none; }
+.part-name { position: absolute; display: block; padding: 0.15rem 0.55rem; background: var(--ink); color: #fff; font-size: 15px; font-weight: 600; white-space: nowrap; }
+/* a short line ties the name to its part */
+.part-name::before { content: ""; position: absolute; background: var(--ink); }
+.part-left { right: 34px; translate: 0 -50%; }
+.part-right { left: 34px; translate: 0 -50%; }
+.part-over { bottom: 22px; translate: -50% 0; }
+.part-under { top: 26px; translate: -50% 0; }
+.part-left::before, .part-right::before { top: 50%; width: 34px; height: 2px; }
+.part-left::before { left: 100%; }
+.part-right::before { right: 100%; }
+.part-over::before, .part-under::before { left: 50%; width: 2px; height: 26px; }
+.part-over::before { top: 100%; height: 22px; }
+.part-under::before { bottom: 100%; }
+@media (max-width: 639px) { .part-name { font-size: 12px; padding: 0.1rem 0.4rem; } }
+.stand { background: #2c5cae; --pull-rest: #9db8ea; }
+
+.screens { position: relative; display: flex; gap: 1.25rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.screens::-webkit-scrollbar { display: none; }
+.screens li { flex: 0 0 88%; scroll-snap-align: start; }
+@media (min-width: 1024px) { .screens li { flex-basis: 74%; } }
 
 /* On a phone these lists move sideways too, one card at a time, with the next one showing at the edge. */
 @media (max-width: 1023px) {

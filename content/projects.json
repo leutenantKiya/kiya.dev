@@ -111,6 +111,131 @@
     "mine_id": "Bagianku: semuanya, dari kanvas sampai ekspor kode."
   },
   {
+    "slug": "capung",
+    "featured": true,
+    "title": "Capung",
+    "tagline": "Build a drone, program it, crash it, find out why",
+    "tagline_id": "Rakit drone, program, jatuhkan, cari tahu sebabnya",
+    "summary": "You put a drone together from real parts, program it with Arduino-style C++ or blocks, and fly it in a 3D simulator, all in the browser. The physics is written in Rust and runs as WebAssembly, so the same flight always gives the same result.",
+    "summary_id": "Kamu merakit drone dari komponen asli, memprogramnya dengan C++ ala Arduino atau blok, lalu menerbangkannya di simulator 3D, semuanya di browser. Fisikanya ditulis dengan Rust dan berjalan sebagai WebAssembly, jadi penerbangan yang sama selalu memberi hasil yang sama.",
+    "year": "2026",
+    "status": "Live, still being built",
+    "status_id": "Sudah online, masih dikembangkan",
+    "stack": [
+      "Rust",
+      "WebAssembly",
+      "TypeScript",
+      "React Three Fiber",
+      "TanStack Start"
+    ],
+    "repo": null,
+    "demo": "https://capung.antoniuskiya.my.id",
+    "role": "Solo project",
+    "role_id": "Proyek solo",
+    "preview": "/capung-workspace.webp",
+    "previews": [
+      "/capung-workspace.webp"
+    ],
+    "model": "/flight/capung-drone.glb",
+    "screens": [
+      {
+        "src": "/capung-home.webp",
+        "title": "Front page",
+        "title_id": "Halaman depan",
+        "text": "The drone paints a dragonfly on the floor. Capung is Indonesian for dragonfly.",
+        "text_id": "Dronenya melukis capung di lantai, sesuai namanya."
+      },
+      {
+        "src": "/capung-workspace.webp",
+        "title": "Workspace",
+        "title_id": "Workspace",
+        "text": "Bolt on one part at a time, until everything is on.",
+        "text_id": "Pasang komponennya satu per satu sampai lengkap."
+      },
+      {
+        "src": "/capung-check.webp",
+        "title": "Check",
+        "title_id": "Pemeriksaan",
+        "text": "What is wrong with the build, in plain words, and what to change.",
+        "text_id": "Apa yang salah dengan rakitannya, dalam bahasa biasa, dan apa yang perlu diganti."
+      },
+      {
+        "src": "/capung-code.webp",
+        "title": "Code",
+        "title_id": "Kode",
+        "text": "The drone flies your code and paints the floor it passes over.",
+        "text_id": "Drone menerbangkan kodemu dan mewarnai lantai yang dilewatinya."
+      },
+      {
+        "src": "/capung-blocks.webp",
+        "title": "Blocks",
+        "title_id": "Blok",
+        "text": "The same drone, steered by blocks you connect instead of code.",
+        "text_id": "Drone yang sama, dikendalikan blok yang disambungkan, tanpa menulis kode."
+      },
+      {
+        "src": "/capung-gates.webp",
+        "title": "Missions",
+        "title_id": "Misi",
+        "text": "Five gates in a side wind, flown here by the autopilot.",
+        "text_id": "Lima gerbang dengan angin samping, di sini diterbangkan autopilot."
+      },
+      {
+        "src": "/capung-charts.webp",
+        "title": "Charts",
+        "title_id": "Grafik",
+        "text": "What the drone was asked to do, next to what it really did.",
+        "text_id": "Apa yang diminta dari drone, di samping apa yang benar-benar terjadi."
+      },
+      {
+        "src": "/capung-lesson.webp",
+        "title": "Classes",
+        "title_id": "Kelas",
+        "text": "18 lessons in four classes, starting with what a microcontroller does.",
+        "text_id": "18 pelajaran dalam empat kelas, mulai dari apa fungsi mikrokontroler."
+      }
+    ],
+    "files": [
+      {
+        "name": "sim.rs",
+        "kind": "Rust flight sim",
+        "size": "24 KB"
+      },
+      {
+        "name": "Lab.tsx",
+        "kind": "React",
+        "size": "28 KB"
+      },
+      {
+        "name": "sandbox.rs",
+        "kind": "Compiler sandbox",
+        "size": "9 KB"
+      }
+    ],
+    "facts": [
+      {
+        "value": "1,000",
+        "value_id": "1.000",
+        "label": "physics steps per second",
+        "label_id": "langkah fisika per detik"
+      },
+      {
+        "value": "5",
+        "value_id": "5",
+        "label": "missions to fly",
+        "label_id": "misi terbang"
+      },
+      {
+        "value": "18",
+        "value_id": "18",
+        "label": "lessons in two languages",
+        "label_id": "pelajaran dalam dua bahasa"
+      }
+    ],
+    "mine": "My part: the product, the design and the technical direction. I write the code with Claude Code.",
+    "mine_id": "Bagianku: produk, desain, dan arah teknisnya. Kodenya kutulis bersama Claude Code."
+  },
+  {
     "slug": "justpush",
     "featured": true,
     "title": "JustPush",

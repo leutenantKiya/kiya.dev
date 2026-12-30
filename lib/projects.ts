@@ -11,12 +11,17 @@ export type Project = {
   year: string;
   status: string;
   stack: string[];
-  repo: string;
+  /** null while the code is private: the pages then say so instead of linking to it. */
+  repo: string | null;
   demo: string | null;
   role: string;
   preview: string | string[] | null;
   previews?: string[];
   video?: string | null;
+  /** A 3D model that takes the place of the pictures, and can be pulled apart. */
+  model?: string;
+  /** What is inside, one screen at a time, for the slider in the case study. */
+  screens?: { src: string; title: string; text: string }[];
   files?: { name: string; kind: string; size: string }[];
   /** What Kiya did on it, and, where they say something, a number or two. */
   mine?: string;
@@ -36,6 +41,7 @@ export function getProjects(lang: Lang): Project[] {
       status: lang === "id" && raw.status_id ? (raw.status_id as string) : p.status,
       role: lang === "id" && raw.role_id ? (raw.role_id as string) : p.role,
       mine: lang === "id" ? p.mine_id : p.mine,
+      screens: p.screens?.map((s) => ({ src: s.src, title: lang === "id" ? s.title_id : s.title, text: lang === "id" ? s.text_id : s.text })),
       facts: p.facts?.map((f) => ({ value: lang === "id" ? f.value_id : f.value, label: lang === "id" ? f.label_id : f.label })),
     };
   });

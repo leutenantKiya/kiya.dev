@@ -10,7 +10,7 @@ import { flight, PROJECT_COLOURS } from "./store";
 const JETS = 5;
 const TRAIL = 70;
 
-/** The finale: five jets, one per project, climb out of the cloud and break apart. The only place the five colours fly together. */
+/** The finale: five jets climb out of the cloud and break apart. The only place the five colours fly together. */
 export function LandingAct() {
   const root = useRef<THREE.Group>(null);
   const smoke = useRef<THREE.InstancedMesh>(null);

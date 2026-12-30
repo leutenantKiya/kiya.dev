@@ -5,6 +5,7 @@ import { useTexture } from "@react-three/drei";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { featured as projects } from "@/lib/projects";
+import { Drone, DRONE_SPAN } from "./Drone";
 import { buildJet } from "./jet";
 import { Clouds, SmokeMesh, cloud, layTrail, seeded, useJitter, type Blob } from "./parts";
 import { flight } from "./store";
@@ -15,7 +16,8 @@ const FOV = 40;
 const TRAIL = 110;
 const N = projects.length;
 
-const shots = projects.map((p) => (p.previews?.length ? p.previews : Array.isArray(p.preview) ? p.preview : p.preview ? [p.preview] : []).slice(0, 2));
+/** Two pictures each, or all the screens of a project whose slider goes through them. */
+const shots = projects.map((p) => p.screens?.map((s) => s.src) ?? (p.previews?.length ? p.previews : Array.isArray(p.preview) ? p.preview : p.preview ? [p.preview] : []).slice(0, 2));
 /** The first project hangs on the right, the next on the left, and so on. Missions.tsx puts the words opposite. */
 const sideOf = (i: number) => (i % 2 === 0 ? 1 : -1);
 
@@ -42,16 +44,86 @@ function screenGeometry(w: number, h: number) {
 
 const corner = new THREE.Vector3();
 
+/** Tells the page where the screen in front is, so that a link can lie exactly over it. */
+function report(index: number, g: THREE.Object3D, w: number, h: number, camera: THREE.Camera, size: { width: number; height: number }) {
+  if (Math.round(flight.project) !== index || !flight.frame) return;
+  if (Math.abs(flight.project - index) > 0.3) return flight.frame(index, null);
+  g.updateWorldMatrix(true, false);
+  let l = Infinity, r = -Infinity, top = Infinity, b = -Infinity;
+  for (const [x, y] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) {
+    corner.set((x * w) / 2, (y * h) / 2, 0).applyMatrix4(g.matrixWorld).project(camera);
+    const px = (corner.x * 0.5 + 0.5) * size.width, py = (0.5 - corner.y * 0.5) * size.height;
+    l = Math.min(l, px); r = Math.max(r, px); top = Math.min(top, py); b = Math.max(b, py);
+  }
+  flight.frame(index, { x: l, y: top, w: r - l, h: b - top });
+}
+
+/** Where the jet is, for the small drones to keep clear of. */
+const jetAt = new THREE.Vector3(0, -1e4, 0);
+/** Half the jet's length at full size. */
+const JET = 9.5;
+const DRONES = 3;
+/** Their ring around the screens, in the screens' own units: a slant from the top left to the bottom right,
+ *  in front of the pictures one way and behind them the other. Wide enough to miss both pictures' edges. */
+const RING = { middle: new THREE.Vector3(0, -0.8, 0), slant: new THREE.Vector3(6.5, -9, 0), depth: 11.5 };
+const onRing = (a: number, v: THREE.Vector3) => v.copy(RING.slant).multiplyScalar(Math.cos(a)).add(RING.middle).setZ(Math.sin(a) * RING.depth);
+
+/** Small drones circling the project's screens. */
+function Escort({ url, scale, tall }: { url: string; scale: number; tall: boolean }) {
+  // half a drone's width, and the air it keeps to the jet: both less on a phone, where there is less room
+  const wide = tall ? 1.1 : 1.35, air = tall ? 0.4 : 0.7;
+  const root = useRef<THREE.Group>(null);
+  const each = useRef<(THREE.Group | null)[]>([]);
+  const v = useMemo(() => ({ at: new THREE.Vector3(), next: new THREE.Vector3(), off: new THREE.Vector3() }), []);
+  useFrame(({ clock, camera }) => {
+    if (flight.act !== "missions") return;
+    const g = root.current!;
+    g.updateWorldMatrix(true, false);
+    const t = flight.reduced ? 0 : clock.elapsedTime;
+    each.current.forEach((drone, k) => {
+      if (!drone) return;
+      const a = t * 0.42 + (k / DRONES) * Math.PI * 2 + 0.5;
+      onRing(a, v.at); onRing(a + 0.05, v.next).sub(v.at);
+      // nose along the ring, leaning into it, tipped a little so that the props show
+      drone.rotation.set(0.42 + Math.sin(t * 1.7 + k) * 0.05, Math.atan2(-v.next.z, v.next.x), -0.16);
+      g.localToWorld(v.at);
+      v.at.y += Math.sin(t * 1.3 + k * 2) * 0.15;
+      // Give way to the jet as the visitor sees it: where it covers the sky at this drone's distance from the
+      // camera, the drone moves aside. Apart in the picture means apart in space as well.
+      const far = camera.position.z - jetAt.z;
+      if (far > 1) {
+        const by = (camera.position.z - v.at.z) / far;
+        v.off.set(v.at.x - camera.position.x - (jetAt.x - camera.position.x) * by, v.at.y - camera.position.y - (jetAt.y - camera.position.y) * by, 0);
+        const gap = Math.max(v.off.length(), 0.001);
+        const clear = JET * (tall ? 0.2 : 0.28) * by + wide * scale + air;
+        if (gap < clear) v.at.addScaledVector(v.off, (clear - gap) / gap);
+      }
+      drone.position.copy(g.worldToLocal(v.at));
+    });
+  });
+  return (
+    <group ref={root}>
+      {Array.from({ length: DRONES }, (_, k) => (
+        <group key={k} ref={(n) => { each.current[k] = n; }} rotation-order="YXZ" scale={(wide * 2) / DRONE_SPAN}>
+          <Drone url={url} speed={() => (flight.reduced || flight.act !== "missions" ? 0 : 22)} />
+        </group>
+      ))}
+    </group>
+  );
+}
+
 function Screens({ index, tall, half }: { index: number; tall: boolean; half: number }) {
   const own = shots[index];
   const side = sideOf(index);
   const maps = useTexture(own);
   const root = useRef<THREE.Group>(null);
   const near = useRef(0);
+  const faces = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+  const { screens, model } = projects[index];
   const scale = tall ? half * 0.096 : Math.min(1.05, half / 19.4);
   const built = useMemo(
     () =>
-      own.map((_, i) => {
+      own.slice(0, 2).map((_, i) => {
         const img = maps[i].image as { width: number; height: number };
         const w = i === 0 ? 18.5 : 8;
         const h = w / (img.width / img.height);
@@ -79,22 +151,13 @@ function Screens({ index, tall, half }: { index: number; tall: boolean; half: nu
     const front = Math.round(flight.project) === index;
     near.current = THREE.MathUtils.damp(near.current, front && flight.hover ? 1 : 0, 7, Math.min(delta, 0.05));
     g.position.y = (tall ? 3.7 : 1.1) + Math.sin(t * 0.7 + index) * 0.2;
+    // the slider picks the large picture, and the small one shows what comes next
+    if (screens) faces.current.forEach((m, i) => { if (m) m.map = maps[(flight.screen + i) % maps.length]; });
     g.position.z = -index * GAP + near.current * 1.4;
     g.rotation.y = (tall ? 0 : -side * (0.2 - near.current * 0.08)) + flight.px * 0.05;
     g.rotation.x = flight.py * 0.03;
 
-    // tell the page where the screen in front is, so that a link can lie exactly over it
-    if (!front || !flight.frame) return;
-    if (Math.abs(flight.project - index) > 0.3) return flight.frame(index, null);
-    const { w, h } = built[0];
-    g.updateWorldMatrix(true, false);
-    let l = Infinity, r = -Infinity, top = Infinity, b = -Infinity;
-    for (const [x, y] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) {
-      corner.set((x * w) / 2, (y * h) / 2, 0).applyMatrix4(g.matrixWorld).project(camera);
-      const px = (corner.x * 0.5 + 0.5) * size.width, py = (0.5 - corner.y * 0.5) * size.height;
-      l = Math.min(l, px); r = Math.max(r, px); top = Math.min(top, py); b = Math.max(b, py);
-    }
-    flight.frame(index, { x: l, y: top, w: r - l, h: b - top });
+    report(index, g, built[0].w, built[0].h, camera, size);
   });
 
   return (
@@ -106,10 +169,11 @@ function Screens({ index, tall, half }: { index: number; tall: boolean; half: nu
             <meshLambertMaterial color="#f4f8fd" emissive="#a9bddb" emissiveIntensity={0.25} />
           </mesh>
           <mesh geometry={b.face} position-z={0.02}>
-            <meshBasicMaterial map={maps[i]} toneMapped={false} />
+            <meshBasicMaterial ref={(m) => { faces.current[i] = m; }} map={maps[i]} toneMapped={false} />
           </mesh>
         </group>
       ))}
+      {model && <Escort url={model} scale={scale} tall={tall} />}
     </group>
   );
 }
@@ -199,6 +263,7 @@ export function MissionsAct() {
     const g = jet.group;
     g.position.copy(a);
     g.position.y += Math.sin(t * 1.3) * 0.22;
+    jetAt.copy(g.position);
     f.sub(b); b.sub(a); // direction now, and where the turn is going
     g.rotation.set(0, 0, 0);
     g.lookAt(a.x + b.x * 1.6, g.position.y + b.y, a.z + b.z);

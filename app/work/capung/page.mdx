@@ -1,0 +1,167 @@
+import { CaseStudy, En, Id } from "@/components/work/CaseStudy";
+import { Room } from "@/components/work/Room";
+
+export const metadata = {
+  title: "Capung, a drone simulator in the browser | Kiya",
+  description:
+    "Case study: build a drone from real parts, program it, and fly it in a deterministic Rust simulator that runs in the browser as WebAssembly.",
+};
+
+<CaseStudy slug="capung">
+
+<En>
+Capung is Indonesian for dragonfly. It is a place to build a drone from parts, program it, fly
+it, crash it, work out what went wrong and try again, without buying anything first. I decide the
+product, the design and the technical direction, and I write the code with Claude Code.
+
+<Room title="Problem">
+
+
+Learning drones on real hardware is expensive. A wrong battery or a bad tuning value can cost a
+motor, and the crash rarely tells you which one it was. I wanted the mistakes to be free and the
+reasons to be visible.
+
+
+</Room>
+
+<Room title="Solution">
+
+
+- **Build.** Put a drone together part by part in 3D. A bad build gets a plain answer, such as "too
+  low to fly", and what to aim for.
+- **Program.** Write Arduino-style C++, or connect blocks. The drone flies your program and paints
+  the floor it passes over, so you can see what your code did.
+- **Missions.** Hover, hold still in gusts, land on a pad, fly through five gates, and find a
+  hidden fault. You can fly them yourself or watch the autopilot.
+- **Replay and charts.** Every flight can be played again in slow motion, with its charts.
+- **Classes.** 18 lessons in four classes, in English and Indonesian, with moving drawings,
+  questions with hints, and coding exercises on a virtual ESP32.
+
+
+</Room>
+
+<Room title="Architecture">
+
+
+```text
+parts + tuning (drone.json)
+        |
+drone-core (Rust)     checks the build, then steps the physics 1,000 times a second
+        |
+        +-- WebAssembly --> Web Worker --> web app (TanStack Start, React Three Fiber)
+        +-- native -------> command line tool
+        +-- native -------> MCP server, so an AI agent can fly a build and read the data
+```
+
+
+</Room>
+
+<Room title="Decisions and tradeoffs">
+
+
+- **The same flight, bit for bit.** The same build, seed and stick inputs give exactly the same
+  result, natively and in WebAssembly. A test compares them against a stored flight.
+- **Save the recipe, not the recording.** A replay flies the run again from its inputs. A
+  60-second flight is about 19 KB that way, against 11 MB of raw data. The cost is that the
+  physics has to stay deterministic, so every change to it is checked.
+- **One simulator.** The web app, the command line tool and the lessons use the same Rust code,
+  so a lesson can't teach a number the simulator disagrees with.
+- **Treat user code as hostile.** Learners' C++ is compiled in a locked-down Linux process with no
+  network and tight limits on time, memory and files. The result runs as WebAssembly with a fixed
+  budget for every step, so an endless loop can't hang the simulator.
+
+
+</Room>
+
+<Room title="Status">
+
+
+Online at [capung.antoniuskiya.my.id](https://capung.antoniuskiya.my.id), and still being built. On
+the live site the ready-made programs run. Running code you have changed needs the compiler, which
+isn't public yet. There are no accounts, so progress stays in your browser, and nothing here has
+flown on real hardware. The code is private for now.
+
+</Room>
+
+</En>
+
+<Id>
+Capung adalah tempat merakit drone dari komponennya, memprogramnya, menerbangkannya,
+menjatuhkannya, mencari tahu apa yang salah, lalu mencoba lagi, tanpa harus membeli apa pun dulu.
+Aku menentukan produk, desain, dan arah teknisnya, dan kodenya kutulis bersama Claude Code.
+
+<Room title="Masalah">
+
+
+Belajar drone langsung dengan perangkat asli itu mahal. Baterai yang salah atau tuning yang buruk
+bisa merusak motor, dan setelah jatuh jarang jelas mana penyebabnya. Aku ingin salahnya gratis
+dan alasannya kelihatan.
+
+
+</Room>
+
+<Room title="Solusi">
+
+
+- **Rakit.** Pasang dronenya satu komponen demi satu dalam 3D. Rakitan yang salah dijawab dengan
+  bahasa biasa, misalnya daya angkatnya kurang, lengkap dengan angka yang perlu dikejar.
+- **Program.** Tulis C++ ala Arduino, atau sambungkan blok. Drone menerbangkan programmu dan
+  mewarnai lantai yang dilewatinya, jadi hasil kodemu kelihatan.
+- **Misi.** Hover, bertahan di angin kencang, mendarat di landasan, melewati lima gerbang, dan
+  menemukan kerusakan tersembunyi. Bisa diterbangkan sendiri atau ditonton lewat autopilot.
+- **Replay dan grafik.** Setiap penerbangan bisa diputar ulang dalam gerak lambat, lengkap dengan
+  grafiknya.
+- **Kelas.** 18 pelajaran dalam empat kelas, dalam bahasa Inggris dan Indonesia, dengan gambar
+  yang bergerak, soal dengan petunjuk, dan latihan kode di ESP32 virtual.
+
+
+</Room>
+
+<Room title="Arsitektur">
+
+
+```text
+komponen + tuning (drone.json)
+        |
+drone-core (Rust)     memeriksa rakitan, lalu menghitung fisika 1.000 kali per detik
+        |
+        +-- WebAssembly --> Web Worker --> aplikasi web (TanStack Start, React Three Fiber)
+        +-- native -------> alat command line
+        +-- native -------> server MCP, supaya agen AI bisa menerbangkan rakitan dan membaca datanya
+```
+
+
+</Room>
+
+<Room title="Keputusan dan kompromi">
+
+
+- **Penerbangan yang sama, sampai ke bit terakhir.** Rakitan, seed, dan gerakan stik yang sama
+  memberi hasil yang persis sama, baik native maupun di WebAssembly. Sebuah tes
+  membandingkannya dengan penerbangan yang tersimpan.
+- **Simpan resepnya, bukan rekamannya.** Replay menerbangkan ulang dari inputnya. Penerbangan 60
+  detik jadi sekitar 19 KB, dibanding 11 MB data mentah. Konsekuensinya, fisikanya harus tetap
+  deterministik, jadi setiap perubahannya diperiksa.
+- **Satu simulator.** Aplikasi web, alat command line, dan pelajarannya memakai kode Rust yang
+  sama, jadi pelajaran tidak bisa mengajarkan angka yang berbeda dari simulatornya.
+- **Kode pengguna dianggap berbahaya.** C++ dari pengguna dikompilasi dalam proses Linux yang
+  terkunci, tanpa jaringan, dengan batas ketat untuk waktu, memori, dan file. Hasilnya berjalan
+  sebagai WebAssembly dengan jatah tetap di setiap langkah, jadi loop tanpa akhir tidak bisa
+  membuat simulatornya macet.
+
+
+</Room>
+
+<Room title="Status">
+
+
+Sudah online di [capung.antoniuskiya.my.id](https://capung.antoniuskiya.my.id) dan masih
+dikembangkan. Di situs live, program contohnya bisa dijalankan. Kode yang kamu ubah sendiri butuh
+compiler, dan itu belum dibuka untuk umum. Belum ada akun, jadi progres tersimpan di browsermu, dan
+belum ada yang diterbangkan di perangkat asli. Kodenya masih privat.
+
+</Room>
+
+</Id>
+
+</CaseStudy>

@@ -14,6 +14,7 @@
       "Next.js",
       "TypeScript",
       "Tailwind CSS",
+      "React Three Fiber",
       "Flutter",
       "TipTap"
     ],
@@ -36,7 +37,30 @@
     "why": {
       "en": "It's the part the pilot touches, so it has to make sense at a glance.",
       "id": "Ini bagian yang disentuh pilot, jadi harus langsung bisa dipahami."
-    }
+    },
+    "work": [
+      {
+        "slug": "lazy-builder",
+        "line": {
+          "en": "A canvas that exports React",
+          "id": "Kanvas yang mengekspor React"
+        }
+      },
+      {
+        "slug": "capung",
+        "line": {
+          "en": "A 3D drone lab in the browser",
+          "id": "Lab drone 3D di browser"
+        }
+      },
+      {
+        "slug": "nutrify",
+        "line": {
+          "en": "A food photo in, calories out",
+          "id": "Foto makanan jadi kalori"
+        }
+      }
+    ]
   },
   {
     "id": "backend",
@@ -81,7 +105,30 @@
     "why": {
       "en": "Nobody looks at them in flight, and nothing moves without them.",
       "id": "Tak ada yang melihatnya saat terbang, tapi tanpa ini tak ada yang bergerak."
-    }
+    },
+    "work": [
+      {
+        "slug": "genesis-town",
+        "line": {
+          "en": "A town that runs by itself",
+          "id": "Kota yang berjalan sendiri"
+        }
+      },
+      {
+        "slug": "justpush",
+        "line": {
+          "en": "An API live behind Kong",
+          "id": "API aktif di balik Kong"
+        }
+      },
+      {
+        "slug": "aily",
+        "line": {
+          "en": "Eleven handlers, one router",
+          "id": "Sebelas handler, satu router"
+        }
+      }
+    ]
   },
   {
     "id": "ml",
@@ -122,7 +169,30 @@
     "why": {
       "en": "It turns a noisy signal into something you can act on.",
       "id": "Ia mengubah sinyal berisik jadi sesuatu yang bisa ditindaklanjuti."
-    }
+    },
+    "work": [
+      {
+        "slug": "nutrify",
+        "line": {
+          "en": "Finds the meal in a photo",
+          "id": "Mengenali makanan di foto"
+        }
+      },
+      {
+        "slug": "aily",
+        "line": {
+          "en": "Reads what a customer wants",
+          "id": "Menangkap maksud pelanggan"
+        }
+      },
+      {
+        "slug": "capung",
+        "line": {
+          "en": "Lets an AI agent fly a drone",
+          "id": "Agen AI bisa menerbangkan drone"
+        }
+      }
+    ]
   },
   {
     "id": "web3",
@@ -159,6 +229,24 @@
     "why": {
       "en": "The blockchain is there. You're not supposed to see it.",
       "id": "Blockchain-nya ada. Kamu memang tidak seharusnya melihatnya."
-    }
+    },
+    "work": [
+      {
+        "slug": "genesis-town",
+        "line": {
+          "en": "Coins and items on NEAR",
+          "id": "Koin dan item di NEAR"
+        }
+      },
+      {
+        "title": "Arbor",
+        "image": "/arbor-mark.webp",
+        "href": "https://arbor-watch.vercel.app",
+        "line": {
+          "en": "Films paid for by the second",
+          "id": "Film yang dibayar per detik"
+        }
+      }
+    ]
   }
 ]
